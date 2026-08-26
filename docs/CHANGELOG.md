@@ -2,3 +2,6 @@
 
 ## Tuần 1 (18/08 - 23/08)
 - Khởi tạo repository và phân công vai trò thành viên.
+
+## Tuần 2 (24/08 - 30/08)
+- Phác thảo user stories cho Blog, Project, Q&A và Repo.
