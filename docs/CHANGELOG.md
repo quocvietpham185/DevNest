@@ -10,3 +10,5 @@
 
 ## Tuần 3 (31/08 - 06/09)
 - Phác thảo wireframe cho trang Feed, Profile và Markdown Editor.
+
+- Chuẩn bị cấu trúc thư mục TypeScript và kết nối Supabase.
