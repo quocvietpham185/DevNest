@@ -5,3 +5,5 @@
 
 ## Tuần 9 (12/10 - 18/10)
 - Rà soát các component EmptyState và ErrorState.
+
+- Kiểm tra xử lý lỗi API và cấu hình CORS trên Express.
