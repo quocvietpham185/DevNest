@@ -3,10 +3,24 @@ import { deleteContent, type ContentKind } from "./content";
 
 export { deleteContent };
 
-export async function fetchIsAdmin(userId: string) {
-  const { data, error } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
+export interface AccountStatus {
+  isAdmin: boolean;
+  isBanned: boolean;
+  bannedReason: string | null;
+}
+
+export async function fetchAccountStatus(userId: string): Promise<AccountStatus> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("role, is_banned, banned_reason")
+    .eq("id", userId)
+    .maybeSingle();
   if (error) throw error;
-  return data?.role === "admin";
+  return {
+    isAdmin: data?.role === "admin",
+    isBanned: data?.is_banned ?? false,
+    bannedReason: data?.banned_reason ?? null,
+  };
 }
 
 export interface AdminStats {
