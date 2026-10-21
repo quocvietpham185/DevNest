@@ -7,3 +7,6 @@
 - Rà soát các component EmptyState và ErrorState.
 
 - Kiểm tra xử lý lỗi API và cấu hình CORS trên Express.
+
+## Tuần 10 (19/10 - 25/10)
+- Thiết kế giao diện trang quản trị /admin và hàng đợi báo cáo.
