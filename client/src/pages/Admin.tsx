@@ -13,7 +13,7 @@ import {
   type ReportStatus,
 } from "../lib/admin";
 import { fetchFeed, type ContentKind, type FeedItem } from "../lib/content";
-import { useIsAdmin } from "../hooks/useIsAdmin";
+import { useAccountStatus } from "../hooks/useAccountStatus";
 import { useSession } from "../hooks/useSession";
 import { EmptyState, ErrorState } from "../components/EmptyState";
 
@@ -383,7 +383,7 @@ function Users() {
 
 export function Admin() {
   const { session, loading: sessionLoading } = useSession();
-  const { isAdmin, loading } = useIsAdmin();
+  const { isAdmin, loading } = useAccountStatus();
   const [tab, setTab] = useState<Tab>("overview");
 
   if (sessionLoading || loading) return <p className="text-sm text-zinc-500">Đang kiểm tra quyền...</p>;
