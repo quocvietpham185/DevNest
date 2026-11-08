@@ -27,7 +27,7 @@
 - [x] Upload ảnh trong bài viết (Supabase Storage kèm nút tải/chèn ảnh tự động)
 - [x] Gắn tag cho bài viết (tối đa 5)
 - [x] Lưu nháp (draft) / xuất bản (publish)
-- [ ] Trang đọc bài viết: syntax highlighting, SEO meta/OpenGraph động (đã có ước tính thời gian đọc)
+- [x] Trang đọc bài viết: syntax highlighting, copy mã nguồn, thanh tiến trình đọc (progress bar), SEO meta/OpenGraph động, ước tính thời gian đọc
 - [x] Sửa / xoá bài viết đã đăng (có UI chỉnh sửa / xoá tại `/post/:id/edit`)
 
 ### Project Showcase
