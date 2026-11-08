@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAccountStatus } from "../hooks/useAccountStatus";
 import { supabase } from "../lib/supabaseClient";
+import { ThemeToggle } from "./ThemeToggle";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `text-sm font-medium ${
@@ -86,6 +87,8 @@ export function Navbar() {
             )}
           </div>
         )}
+
+        <ThemeToggle />
 
         {!loading &&
           (session ? (
