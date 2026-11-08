@@ -17,7 +17,7 @@
 - [x] Đăng ký/đăng nhập bằng **email + password**
 - [x] Đăng nhập bằng **GitHub OAuth** (lựa chọn song song, không bắt buộc)
 - [x] Nếu đăng nhập qua GitHub: lấy avatar + username làm giá trị mặc định (không sync sâu thêm)
-- [ ] Onboarding lần đầu: chọn 3–5 tag quan tâm
+- [x] Onboarding lần đầu: chọn 3–5 tag quan tâm (modal popup gợi ý chọn 3–5 chủ đề & đồng bộ vào `tag_follows`)
 - [x] Trang profile công khai: thông tin cơ bản + danh sách Blog/Project/Q&A/Repo đã đăng
 - [x] Trang chỉnh sửa profile (bio, avatar, website, skills)
 - [x] Đăng xuất
