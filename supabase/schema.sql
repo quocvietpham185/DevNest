@@ -38,19 +38,27 @@ create table public.profiles (
   created_at timestamptz not null default now()
 );
 
+-- Falls back to "<name>_<id prefix>" when the GitHub username is already taken
+-- (e.g. by an email user), instead of failing the sign-up.
 create function public.handle_new_user()
-returns trigger as $$
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  base_name text := coalesce(new.raw_user_meta_data ->> 'user_name', 'user_' || substr(new.id::text, 1, 8));
+  final_name text := base_name;
 begin
+  if exists (select 1 from public.profiles where username = final_name) then
+    final_name := base_name || '_' || substr(new.id::text, 1, 6);
+  end if;
   insert into public.profiles (id, username, github_username, avatar_url)
   values (
     new.id,
-    coalesce(new.raw_user_meta_data ->> 'user_name', 'user_' || substr(new.id::text, 1, 8)),
+    final_name,
     new.raw_user_meta_data ->> 'user_name',
     new.raw_user_meta_data ->> 'avatar_url'
   );
   return new;
 end;
-$$ language plpgsql security definer;
+$$;
 
 create trigger on_auth_user_created
   after insert on auth.users
@@ -73,6 +81,9 @@ create table public.content_items (
   author_id uuid not null references public.profiles (id) on delete cascade,
   kind text not null check (kind in ('post', 'project', 'repo', 'question')),
   title text not null,
+  -- Mirrors `not posts.published` (trigger below) so feeds and RLS can hide
+  -- drafts without joining posts.
+  is_draft boolean not null default false,
   search_vector tsvector,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -80,6 +91,7 @@ create table public.content_items (
 
 create index content_items_search_idx on public.content_items using gin (search_vector);
 create index content_items_kind_idx on public.content_items (kind, created_at desc);
+create index content_items_feed_idx on public.content_items (is_draft, created_at desc);
 
 create table public.content_tags (
   content_id uuid not null references public.content_items (id) on delete cascade,
@@ -183,6 +195,20 @@ create trigger repos_search_sync
 create trigger questions_search_sync
   after insert or update on public.questions
   for each row execute function public.sync_content_search_vector();
+
+create function public.sync_post_draft_flag()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.content_items
+  set is_draft = not new.published
+  where id = new.id and is_draft is distinct from (not new.published);
+  return new;
+end;
+$$;
+
+create trigger posts_draft_sync
+  after insert or update of published on public.posts
+  for each row execute function public.sync_post_draft_flag();
 
 -- ---------------------------------------------------------------------------
 -- Social: likes, comments, bookmarks, follows
@@ -320,6 +346,34 @@ revoke all on function public.set_user_banned(uuid, boolean, text) from public, 
 grant execute on function public.set_user_banned(uuid, boolean, text) to authenticated;
 grant execute on function public.is_banned() to authenticated;
 
+-- Only the asker may accept; comments and question status change together.
+create function public.accept_answer(p_question uuid, p_comment uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if public.is_banned() then raise exception 'Banned accounts cannot accept answers'; end if;
+  if not exists (
+    select 1 from public.content_items
+    where id = p_question and kind = 'question' and author_id = auth.uid()
+  ) then
+    raise exception 'Only the person who asked can accept an answer';
+  end if;
+  if not exists (select 1 from public.comments where id = p_comment and content_id = p_question) then
+    raise exception 'That answer does not belong to this question';
+  end if;
+
+  update public.comments
+  set is_accepted_answer = (id = p_comment)
+  where content_id = p_question and (is_accepted_answer or id = p_comment);
+
+  update public.questions
+  set status = 'resolved', accepted_comment_id = p_comment
+  where id = p_question;
+end;
+$$;
+
+revoke all on function public.accept_answer(uuid, uuid) from public, anon;
+grant execute on function public.accept_answer(uuid, uuid) to authenticated;
+
 -- ---------------------------------------------------------------------------
 -- Row Level Security
 -- ---------------------------------------------------------------------------
@@ -338,82 +392,157 @@ alter table public.user_follows enable row level security;
 alter table public.tag_follows enable row level security;
 alter table public.reports enable row level security;
 
+revoke insert, update, delete, truncate on all tables in schema public from anon;
+revoke truncate on all tables in schema public from authenticated;
+
 grant usage on schema public to anon, authenticated;
 grant select on public.content_items, public.profiles, public.tags,
   public.content_tags, public.posts, public.projects, public.repos,
-  public.questions to anon, authenticated;
-grant insert, update, delete on public.content_items, public.content_tags,
-  public.posts, public.projects, public.repos, public.questions to authenticated;
--- Column-level update grant: `role` is deliberately absent so a user cannot
--- promote themselves to admin through the "users update own profile" policy.
-grant insert on public.profiles to authenticated;
-grant update (username, github_username, avatar_url, bio) on public.profiles to authenticated;
-grant insert on public.tags to authenticated;
-grant select on public.likes, public.comments, public.user_follows,
+  public.questions, public.likes, public.comments, public.user_follows,
   public.tag_follows to anon, authenticated;
 grant select on public.bookmarks to authenticated;
-grant insert, update, delete on public.likes, public.comments,
-  public.bookmarks, public.user_follows, public.tag_follows to authenticated;
+grant insert, update, delete on public.content_items, public.content_tags,
+  public.posts, public.projects, public.repos to authenticated;
+grant insert, delete on public.questions to authenticated;
+grant insert, delete on public.likes, public.comments, public.bookmarks,
+  public.user_follows, public.tag_follows to authenticated;
+grant insert on public.tags to authenticated;
 grant select, insert on public.reports to authenticated;
+
+-- Column-level UPDATE only works once the table-level privilege is gone.
+revoke update on public.profiles from authenticated;
+grant insert on public.profiles to authenticated;
+grant update (username, github_username, avatar_url, bio) on public.profiles to authenticated;
+
+revoke update on public.comments from authenticated;
+grant update (body) on public.comments to authenticated;
+
+-- accepted_comment_id is set only by accept_answer().
+revoke update on public.questions from authenticated;
+grant update (body_markdown, status) on public.questions to authenticated;
+
+revoke update on public.reports from authenticated;
 grant update (status) on public.reports to authenticated;
 
--- Public read on everything content-shaped; writes limited to the owner.
+revoke update on public.likes, public.bookmarks, public.user_follows, public.tag_follows from authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Policies
+-- ---------------------------------------------------------------------------
 create policy "profiles are publicly readable" on public.profiles for select using (true);
-create policy "users update own profile" on public.profiles for update using (auth.uid() = id);
 
 create policy "tags are publicly readable" on public.tags for select using (true);
 create policy "authenticated users create tags" on public.tags for insert to authenticated with check (true);
 
-create policy "content is publicly readable" on public.content_items for select using (true);
-create policy "authors create own content" on public.content_items for insert to authenticated with check (auth.uid() = author_id and not public.is_banned());
-create policy "authors update own content" on public.content_items for update using (auth.uid() = author_id and not public.is_banned());
+create policy "content_tags are publicly readable" on public.content_tags for select using (true);
+create policy "projects are publicly readable" on public.projects for select using (true);
+create policy "repos are publicly readable" on public.repos for select using (true);
+create policy "questions are publicly readable" on public.questions for select using (true);
+
+drop policy if exists "users update own profile" on public.profiles;
+create policy "users update own profile" on public.profiles for update
+  using (auth.uid() = id) with check (auth.uid() = id);
+
+-- Drafts are visible only to their author.
+drop policy if exists "content is publicly readable" on public.content_items;
+create policy "content is publicly readable" on public.content_items for select
+  using (not is_draft or author_id = auth.uid());
+
+-- Child rows are readable exactly when their parent content_items row is.
+drop policy if exists "posts are publicly readable" on public.posts;
+create policy "posts are publicly readable" on public.posts for select
+  using (exists (select 1 from public.content_items c where c.id = posts.id));
+
+drop policy if exists "authors write own posts" on public.posts;
+create policy "authors write own posts" on public.posts for all
+  using (exists (select 1 from public.content_items c where c.id = posts.id and c.author_id = auth.uid()) and not public.is_banned())
+  with check (exists (select 1 from public.content_items c where c.id = posts.id and c.author_id = auth.uid()) and not public.is_banned());
+
+drop policy if exists "authors write own projects" on public.projects;
+create policy "authors write own projects" on public.projects for all
+  using (exists (select 1 from public.content_items c where c.id = projects.id and c.author_id = auth.uid()) and not public.is_banned())
+  with check (exists (select 1 from public.content_items c where c.id = projects.id and c.author_id = auth.uid()) and not public.is_banned());
+
+drop policy if exists "authors write own repos" on public.repos;
+create policy "authors write own repos" on public.repos for all
+  using (exists (select 1 from public.content_items c where c.id = repos.id and c.author_id = auth.uid()) and not public.is_banned())
+  with check (exists (select 1 from public.content_items c where c.id = repos.id and c.author_id = auth.uid()) and not public.is_banned());
+
+drop policy if exists "authors write own questions" on public.questions;
+create policy "authors write own questions" on public.questions for all
+  using (exists (select 1 from public.content_items c where c.id = questions.id and c.author_id = auth.uid()) and not public.is_banned())
+  with check (exists (select 1 from public.content_items c where c.id = questions.id and c.author_id = auth.uid()) and not public.is_banned());
+
+drop policy if exists "authors create own content" on public.content_items;
+create policy "authors create own content" on public.content_items for insert to authenticated
+  with check (auth.uid() = author_id and not public.is_banned());
+
+drop policy if exists "authors update own content" on public.content_items;
+create policy "authors update own content" on public.content_items for update
+  using (auth.uid() = author_id and not public.is_banned())
+  with check (auth.uid() = author_id and not public.is_banned());
+
+drop policy if exists "authors delete own content" on public.content_items;
 create policy "authors delete own content" on public.content_items for delete using (auth.uid() = author_id);
 
-create policy "content_tags are publicly readable" on public.content_tags for select using (true);
-create policy "authors tag own content" on public.content_tags for insert to authenticated
-  with check (exists (select 1 from public.content_items c where c.id = content_id and c.author_id = auth.uid()) and not public.is_banned());
-create policy "authors untag own content" on public.content_tags for delete to authenticated
-  using (exists (select 1 from public.content_items c where c.id = content_id and c.author_id = auth.uid()));
-
-create policy "posts are publicly readable" on public.posts for select using (true);
-create policy "authors write own posts" on public.posts for all
-  using (exists (select 1 from public.content_items c where c.id = id and c.author_id = auth.uid()) and not public.is_banned());
-
-create policy "projects are publicly readable" on public.projects for select using (true);
-create policy "authors write own projects" on public.projects for all
-  using (exists (select 1 from public.content_items c where c.id = id and c.author_id = auth.uid()) and not public.is_banned());
-
-create policy "repos are publicly readable" on public.repos for select using (true);
-create policy "authors write own repos" on public.repos for all
-  using (exists (select 1 from public.content_items c where c.id = id and c.author_id = auth.uid()) and not public.is_banned());
-
-create policy "questions are publicly readable" on public.questions for select using (true);
-create policy "authors write own questions" on public.questions for all
-  using (exists (select 1 from public.content_items c where c.id = id and c.author_id = auth.uid()) and not public.is_banned());
-
-create policy "likes are publicly readable" on public.likes for select using (true);
-create policy "users manage own likes" on public.likes for all using (auth.uid() = user_id);
-
-create policy "comments are publicly readable" on public.comments for select using (true);
-create policy "authenticated users create comments" on public.comments for insert to authenticated with check (auth.uid() = author_id and not public.is_banned());
-create policy "authors manage own comments" on public.comments for update using (auth.uid() = author_id and not public.is_banned());
-create policy "question owners mark accepted answer" on public.comments for update
-  using (exists (select 1 from public.content_items c where c.id = content_id and c.author_id = auth.uid()));
-create policy "authors delete own comments" on public.comments for delete using (auth.uid() = author_id);
-
+drop policy if exists "admins delete any content" on public.content_items;
 create policy "admins delete any content" on public.content_items for delete to authenticated using (public.is_admin());
+
+drop policy if exists "authors tag own content" on public.content_tags;
+create policy "authors tag own content" on public.content_tags for insert to authenticated
+  with check (exists (select 1 from public.content_items c where c.id = content_tags.content_id and c.author_id = auth.uid()) and not public.is_banned());
+
+drop policy if exists "authors untag own content" on public.content_tags;
+create policy "authors untag own content" on public.content_tags for delete to authenticated
+  using (exists (select 1 from public.content_items c where c.id = content_tags.content_id and c.author_id = auth.uid()));
+
+-- Comments: authors edit only their own text; best answer goes through accept_answer().
+drop policy if exists "question owners mark accepted answer" on public.comments;
+drop policy if exists "comments are publicly readable" on public.comments;
+create policy "comments are publicly readable" on public.comments for select using (true);
+drop policy if exists "authenticated users create comments" on public.comments;
+create policy "authenticated users create comments" on public.comments for insert to authenticated
+  with check (auth.uid() = author_id and not public.is_banned());
+drop policy if exists "authors manage own comments" on public.comments;
+create policy "authors manage own comments" on public.comments for update
+  using (auth.uid() = author_id and not public.is_banned())
+  with check (auth.uid() = author_id and not public.is_banned());
+drop policy if exists "authors delete own comments" on public.comments;
+create policy "authors delete own comments" on public.comments for delete using (auth.uid() = author_id);
+drop policy if exists "admins delete any comment" on public.comments;
 create policy "admins delete any comment" on public.comments for delete to authenticated using (public.is_admin());
 
+-- Social: banned users can undo (delete) but not add.
+drop policy if exists "likes are publicly readable" on public.likes;
+create policy "likes are publicly readable" on public.likes for select using (true);
+drop policy if exists "users manage own likes" on public.likes;
+create policy "users manage own likes" on public.likes for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id and not public.is_banned());
+
+drop policy if exists "users see own bookmarks" on public.bookmarks;
+create policy "users see own bookmarks" on public.bookmarks for select using (auth.uid() = user_id);
+drop policy if exists "users manage own bookmarks" on public.bookmarks;
+create policy "users manage own bookmarks" on public.bookmarks for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id and not public.is_banned());
+
+drop policy if exists "follows are publicly readable" on public.user_follows;
+create policy "follows are publicly readable" on public.user_follows for select using (true);
+drop policy if exists "users manage own follows" on public.user_follows;
+create policy "users manage own follows" on public.user_follows for all
+  using (auth.uid() = follower_id) with check (auth.uid() = follower_id and not public.is_banned());
+
+drop policy if exists "tag follows are publicly readable" on public.tag_follows;
+create policy "tag follows are publicly readable" on public.tag_follows for select using (true);
+drop policy if exists "users manage own tag follows" on public.tag_follows;
+create policy "users manage own tag follows" on public.tag_follows for all
+  using (auth.uid() = user_id) with check (auth.uid() = user_id and not public.is_banned());
+
+-- Reports
+drop policy if exists "users file reports as themselves" on public.reports;
 create policy "users file reports as themselves" on public.reports for insert to authenticated
   with check (auth.uid() = reporter_id and not public.is_banned());
+drop policy if exists "admins read reports" on public.reports;
 create policy "admins read reports" on public.reports for select to authenticated using (public.is_admin());
+drop policy if exists "admins update reports" on public.reports;
 create policy "admins update reports" on public.reports for update to authenticated using (public.is_admin());
 
-create policy "users see own bookmarks" on public.bookmarks for select using (auth.uid() = user_id);
-create policy "users manage own bookmarks" on public.bookmarks for all using (auth.uid() = user_id);
-
-create policy "follows are publicly readable" on public.user_follows for select using (true);
-create policy "users manage own follows" on public.user_follows for all using (auth.uid() = follower_id);
-
-create policy "tag follows are publicly readable" on public.tag_follows for select using (true);
-create policy "users manage own tag follows" on public.tag_follows for all using (auth.uid() = user_id);
