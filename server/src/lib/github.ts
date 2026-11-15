@@ -48,16 +48,30 @@ export interface GitHubActivityEvent {
   summary: string;
 }
 
-function parseOwnerAndName(ownerAndName: string): [string, string] {
-  const parts = ownerAndName
-    .replace(/^https?:\/\/github\.com\//, "")
-    .replace(/\/$/, "")
-    .split("/");
-
-  if (!parts[0] || !parts[1]) {
+/**
+ * Accepts "owner/name", "github.com/owner/name", full https URLs, URLs with
+ * extra path segments (/tree/main/...), query strings, or a trailing ".git".
+ */
+export function parseOwnerAndName(ownerAndName: string): [string, string] {
+  const trimmed = ownerAndName.trim();
+  const isUrlLike = /^(https?:\/\/|www\.|github\.com\/)/i.test(trimmed);
+  if (isUrlLike && !/^(https?:\/\/)?(www\.)?github\.com\//i.test(trimmed)) {
     throw new Error(`Not a valid GitHub repo reference: "${ownerAndName}"`);
   }
-  return [parts[0], parts[1]];
+
+  const parts = trimmed
+    .replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "")
+    .replace(/[?#].*$/, "")
+    .split("/")
+    .filter(Boolean);
+
+  const owner = parts[0];
+  const name = parts[1]?.replace(/\.git$/i, "");
+  const valid = /^[A-Za-z0-9_.-]+$/;
+  if (!owner || !name || !valid.test(owner) || !valid.test(name)) {
+    throw new Error(`Not a valid GitHub repo reference: "${ownerAndName}"`);
+  }
+  return [owner, name];
 }
 
 /**

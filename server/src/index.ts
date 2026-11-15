@@ -12,7 +12,15 @@ const port = process.env.SERVER_PORT ? Number(process.env.SERVER_PORT) : 4000;
 const clientOrigin = process.env.CLIENT_ORIGIN ?? "http://localhost:5173";
 
 app.use(cors({ origin: clientOrigin }));
-app.use(express.json());
+// Keep the raw bytes around: GitHub signs the exact payload it sent, so the
+// webhook signature must be checked against these, not re-serialized JSON.
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+    },
+  }),
+);
 app.use((req, _res, next) => {
   const startedAt = Date.now();
   _res.on("finish", () => {

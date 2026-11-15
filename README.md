@@ -46,9 +46,12 @@ npm install
 2. Bật GitHub làm OAuth provider: **Authentication → Providers → GitHub**.
 3. Áp schema: mở **SQL Editor**, dán nội dung [`supabase/schema.sql`](./supabase/schema.sql) và chạy — hoặc `npx supabase db push` nếu dùng Supabase CLI.
    - **Tạo admin đầu tiên**: đăng ký một tài khoản bình thường trên app, rồi chạy trong SQL Editor `update public.profiles set role = 'admin' where username = '<username của bạn>';`. Sau đó admin này cấp/gỡ quyền cho người khác ngay trong trang `/admin` → Người dùng. Cột `role` không thể tự sửa từ client (đã chặn bằng column-level grant).
-   - DB đã tạo từ schema cũ: chạy thêm [`supabase/migrations/ban_accounts.sql`](./supabase/migrations/ban_accounts.sql) (cần có sẵn phần admin) để bật tính năng khóa tài khoản.
+   - **DB đã tạo từ schema cũ** (bất kỳ phiên bản nào trước 15/11/2026): chạy [`supabase/migrations/2026_11_15_security_fixes.sql`](./supabase/migrations/2026_11_15_security_fixes.sql) trong SQL Editor. File này chạy lại nhiều lần vẫn an toàn. Nó vá lỗ hổng RLS (user sửa được bài người khác, tự nâng quyền admin), bổ sung role/ban/reports/cột Phase 2, ẩn bài nháp, và thêm hàm `accept_answer`. Client hiện tại **cần** migration này (cột `content_items.is_draft`). Migration này đã bao gồm `ban_accounts.sql` và `phase2_github.sql`.
 4. Copy `client/.env.example` → `client/.env.local`, điền `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY` từ **Project Settings → API**.
-5. Copy `server/.env.example` → `server/.env`. (Tuỳ chọn) thêm `GITHUB_TOKEN` (personal access token) để nâng rate limit khi fetch metadata repo — xem PRD.md mục 6.
+5. Copy `server/.env.example` → `server/.env`, rồi điền các biến sau:
+   - `SUPABASE_URL` và `SUPABASE_SERVICE_ROLE_KEY` (**Project Settings → API**). Bắt buộc để server ghi được vào DB khi làm mới repo, đồng bộ GitHub profile, nhận webhook. Không bao giờ đưa key này vào client.
+   - `GITHUB_TOKEN` (tuỳ chọn): personal access token để nâng rate limit từ 60 lên 5.000 request/giờ.
+   - `GITHUB_WEBHOOK_SECRET`: secret cấu hình trên GitHub webhook. Thiếu biến này thì endpoint webhook trả 503.
 
 ### 3. Chạy dev server
 
