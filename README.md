@@ -1,8 +1,21 @@
-# DevNest
+<h1 align="center">DevNest</h1>
 
-Nền tảng cộng đồng cho developer — blog kỹ thuật, project showcase, và chia sẻ repo hay, trong một feed và một cộng đồng duy nhất.
+<p align="center"><strong>A developer community for sharing what you build and learning from others.</strong></p>
 
-Xem [PRD.md](./PRD.md) cho tầm nhìn/scope và [FEATURES.md](./FEATURES.md) cho roadmap tính năng.
+## Overview
+
+Developers often share write-ups, questions, projects, and useful repositories in different places. DevNest brings those four types of content into a single searchable feed. Tags connect related work, and each content type has its own publishing form and detail page. The app interface is primarily in Vietnamese.
+
+## Features
+
+| Feature | What you can do |
+| --- | --- |
+| **Technical blog** | Write Markdown posts, save drafts, and publish articles with syntax-highlighted code blocks. Configure Supabase Storage to upload images from the editor. |
+| **Project showcase** | Describe a project, set its status, and link to its source code and live demo. |
+| **Developer Q&A** | Ask a tagged question, reply in the discussion, and accept an answer as the question author. |
+| **Repository sharing** | Share a public GitHub repository, preview its README, and view cached metadata. |
+| **Discovery and engagement** | Browse the feed, filter by tag, search across content types, comment, like, bookmark, and follow people or tags. |
+| **Accounts and moderation** | Sign in with email and password or GitHub OAuth, manage your profile, and report content. Admins can review reports, remove content, and manage accounts. |
 
 ## Tech stack
 
@@ -60,7 +73,3 @@ npm run dev
 ```
 
 Lệnh này chạy song song `server` (http://localhost:4000) và `client` (http://localhost:5173).
-
-## Trạng thái
-
-Scaffold ban đầu — theo Phase 1 (MVP) trong [FEATURES.md](./FEATURES.md). Đã có: đăng nhập GitHub (Supabase Auth), feed placeholder, và trang "Share repo" gọi thật vào backend Express → GitHub API. Chưa có: blog editor, project showcase, lưu dữ liệu vào Postgres — xem mục "Bước tiếp theo" trong PRD.md.
