@@ -17,33 +17,26 @@ Developers often share write-ups, questions, projects, and useful repositories i
 | **Discovery and engagement** | Browse the feed, filter by tag, search across content types, comment, like, bookmark, and follow people or tags. |
 | **Accounts and moderation** | Sign in with email and password or GitHub OAuth, manage your profile, and report content. Admins can review reports, remove content, and manage accounts. |
 
-## Tech stack
+## Architecture
 
-- **`client/`** — React 19 + Vite + TypeScript + Tailwind CSS + React Router
-- **`server/`** — Node.js + Express + TypeScript
-- **Supabase** — Postgres, Auth (GitHub OAuth), Storage — dùng trực tiếp từ `client` (RLS bảo vệ dữ liệu)
-- **Octokit** (trong `server`) — gọi GitHub API để lấy metadata repo, giữ `GITHUB_TOKEN` phía server thay vì lộ ra browser
-
-Lý do chọn stack này: xem PRD.md mục 5.
-
-## Cấu trúc thư mục
-
+```mermaid
+flowchart LR
+    Client["React client"] -->|Auth, content and uploads| Supabase["Supabase Auth, Postgres and Storage"]
+    Client -->|Repository and profile requests| API["Express API"]
+    API -->|Cache and profile updates| Supabase
+    API -->|Octokit| GitHub["GitHub API"]
 ```
-client/            React (Vite) — SPA
-  src/
-    components/    Navbar, ...
-    pages/         Home (feed), ShareRepo
-    hooks/         useSession (Supabase auth state)
-    lib/           supabaseClient.ts, api.ts (gọi server)
-server/            Node.js + Express — API
-  src/
-    routes/repos.ts   POST /api/repos/lookup — proxy GitHub API (Octokit)
-    lib/github.ts     Wrapper Octokit
-    index.ts          Express app
-supabase/
-  schema.sql       Schema Postgres: profiles, content_items, posts,
-                   projects, repos, tags, likes, comments, bookmarks, follows
-```
+
+- **Frontend** uses React, Vite, TypeScript, Tailwind CSS, and React Router. It reads and writes community data through Supabase.
+- **Backend** uses Express, TypeScript, and Octokit for GitHub lookups, repository refreshes, profile synchronization, and webhook handling. GitHub API credentials stay on the server.
+- **Database** uses a shared `content_items` table for feed entries and links each item to a type-specific record. PostgreSQL full-text search uses a GIN index on the shared table. Row-level security governs access to community data.
+
+| Path | Purpose |
+| --- | --- |
+| [`client/`](./client/) | Pages, UI components, and browser-side data access |
+| [`server/`](./server/) | HTTP API and GitHub integration |
+| [`supabase/schema.sql`](./supabase/schema.sql) | Database schema for a new Supabase project |
+| [`supabase/migrations/`](./supabase/migrations/) | SQL upgrades for existing databases |
 
 ## Bắt đầu
 
