@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import { reposRouter, refreshAllSharedRepos } from "./routes/repos.js";
 import { githubRouter } from "./routes/github.js";
+import { aiRouter } from "./routes/ai.js";
 import { supabaseServer } from "./lib/supabase.js";
 
 const app = express();
@@ -27,6 +28,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/repos", reposRouter);
 app.use("/api/github", githubRouter);
+app.use("/api/ai", aiRouter);
 
 /**
  * Phase 1 / Operational requirement: Dynamic Sitemap.xml
