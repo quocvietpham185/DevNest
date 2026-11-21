@@ -125,3 +125,51 @@ export async function fetchGitHubPinnedRepos(username: string): Promise<PinnedRe
   }
   return data as PinnedRepo[];
 }
+
+export interface AiSummaryResult {
+  summary: string;
+  highlights: string[];
+  source: string;
+}
+
+/** Phase 3: AI summarize README or project content */
+export async function summarizeWithAi(content: string, title?: string): Promise<AiSummaryResult> {
+  const response = await fetch(`${API_BASE_URL}/api/ai/summarize`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content, title }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error ?? "Không thể tóm tắt bằng AI");
+  }
+  return data as AiSummaryResult;
+}
+
+/** Phase 3: AI suggest tags from title & body */
+export async function suggestTagsWithAi(title: string, body: string): Promise<{ tags: string[]; source: string }> {
+  const response = await fetch(`${API_BASE_URL}/api/ai/suggest-tags`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, body }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error ?? "Không thể gợi ý tag bằng AI");
+  }
+  return data as { tags: string[]; source: string };
+}
+
+/** Phase 3: AI assist documentation/outline */
+export async function assistDocWithAi(title: string, body?: string): Promise<{ markdown: string; source: string }> {
+  const response = await fetch(`${API_BASE_URL}/api/ai/assist-doc`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, body }),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.error ?? "Không thể tạo dàn ý bằng AI");
+  }
+  return data as { markdown: string; source: string };
+}
