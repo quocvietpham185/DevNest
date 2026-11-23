@@ -2,6 +2,15 @@
 
 <p align="center"><strong>A developer community for sharing what you build and learning from others.</strong></p>
 
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#demo-walkthrough">Demo walkthrough</a>
+</p>
+
+---
+
 ## Overview
 
 Developers often share write-ups, questions, projects, and useful repositories in different places. DevNest brings those four types of content into a single searchable feed. Tags connect related work, and each content type has its own publishing form and detail page. The app interface is primarily in Vietnamese.
@@ -80,3 +89,10 @@ npm run dev
 ```
 
 Open [DevNest](http://localhost:5173). The [API health endpoint](http://localhost:4000/api/health) should return `{"status":"ok"}` once Express is listening.
+
+## Demo walkthrough
+
+1. **Publish and discover.** Sign in, create a tagged Markdown post at `/blog/new`, and save it as a draft. In a signed-out browser, check that the draft stays out of the feed. As the author, edit and publish it from the post detail page, then find it by tag or through `/search`.
+2. **Showcase a project.** Go to `/projects/new`, add a title, project status, and repository or demo links, then open the published detail page.
+3. **Ask and answer.** Create a question at `/questions/new`. Reply from a second account, then return to the question author's account and accept the answer.
+4. **Share a repository.** Go to `/share-repo`, look up a public GitHub URL, and publish the result. Open its detail page from `/repos` and inspect the metadata and README.
