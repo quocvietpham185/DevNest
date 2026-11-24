@@ -96,3 +96,17 @@ Open [DevNest](http://localhost:5173). The [API health endpoint](http://localhos
 2. **Showcase a project.** Go to `/projects/new`, add a title, project status, and repository or demo links, then open the published detail page.
 3. **Ask and answer.** Create a question at `/questions/new`. Reply from a second account, then return to the question author's account and accept the answer.
 4. **Share a repository.** Go to `/share-repo`, look up a public GitHub URL, and publish the result. Open its detail page from `/repos` and inspect the metadata and README.
+5. **Review a report.** Report a demo item as a member, then sign in as an admin and review it at `/admin`.
+
+<details>
+<summary>Set up the first admin for the moderation demo</summary>
+
+Register a demo account, then run the following in the Supabase SQL Editor using the account's DevNest username.
+
+```sql
+update public.profiles
+set role = 'admin'
+where username = '<your-devnest-username>';
+```
+
+</details>
