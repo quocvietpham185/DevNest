@@ -110,3 +110,13 @@ where username = '<your-devnest-username>';
 ```
 
 </details>
+
+## Development checks
+
+| Command | What it runs |
+| --- | --- |
+| `npm run dev` | Express and Vite development servers |
+| `npm run build` | TypeScript compilation and production builds for both workspaces |
+| `npm run lint` | Client lint checks with Oxlint |
+
+For project background and future scope, see the [Product Requirements Document](./PRD.md) and [Feature Roadmap](./FEATURES.md).
