@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { createPost } from "../lib/content";
+import { assistDocWithAi, suggestTagsWithAi } from "../lib/api";
 import { useSession } from "../hooks/useSession";
 import { ErrorState } from "../components/EmptyState";
 import { ImageUploadButton } from "../components/ImageUploadButton";
@@ -16,6 +17,7 @@ export function NewPost() {
   const [tags, setTags] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent, publish: boolean) {
     e.preventDefault();
@@ -42,6 +44,40 @@ export function NewPost() {
     setBody((prev) => prev + markdownTag);
   }
 
+  async function handleSuggestTags() {
+    if (!title.trim() && !body.trim()) {
+      setError("Nhập tiêu đề hoặc nội dung trước khi dùng AI gợi ý tag.");
+      return;
+    }
+    setAiLoading(true);
+    setError(null);
+    try {
+      const res = await suggestTagsWithAi(title, body);
+      setTags(res.tags.join(", "));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "AI gợi ý tag thất bại");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  async function handleAssistDoc() {
+    if (!title.trim()) {
+      setError("Nhập tiêu đề bài viết trước khi dùng AI tạo dàn ý.");
+      return;
+    }
+    setAiLoading(true);
+    setError(null);
+    try {
+      const res = await assistDocWithAi(title, body);
+      setBody((prev) => (prev.trim() ? `${prev}\n\n${res.markdown}` : res.markdown));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "AI tạo dàn ý thất bại");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
   if (!session) return <ErrorState message="Bạn cần đăng nhập để viết bài." />;
 
   return (
@@ -52,22 +88,42 @@ export function NewPost() {
         placeholder="Tiêu đề bài viết"
         className="rounded-xl border-none bg-transparent px-0 text-2xl font-semibold text-zinc-950 outline-none placeholder:text-zinc-400 dark:text-zinc-50"
       />
-      <input
-        value={tags}
-        onChange={(e) => setTags(e.target.value)}
-        placeholder="Tag, phân cách bằng dấu phẩy (tối đa 5)"
-        className="rounded-full border border-zinc-300 px-4 py-1.5 text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
-      />
+      <div className="flex items-center gap-2">
+        <input
+          value={tags}
+          onChange={(e) => setTags(e.target.value)}
+          placeholder="Tag, phân cách bằng dấu phẩy (tối đa 5)"
+          className="flex-1 rounded-full border border-zinc-300 px-4 py-1.5 text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
+        />
+        <button
+          type="button"
+          onClick={handleSuggestTags}
+          disabled={aiLoading || submitting}
+          className="rounded-full border border-accent-300 bg-accent-50 px-3.5 py-1.5 text-xs font-medium text-accent-700 hover:bg-accent-100 disabled:opacity-50 dark:border-accent-700/50 dark:bg-accent-950/50 dark:text-accent-300"
+        >
+          {aiLoading ? "Đang xử lý..." : "✨ AI gợi ý tag"}
+        </button>
+      </div>
 
-      <div className="flex items-center justify-between border-b border-zinc-200 pb-2 pt-1 dark:border-zinc-800">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2 pt-1 dark:border-zinc-800">
         <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
           Soạn thảo Markdown song song với xem trước
         </span>
-        <ImageUploadButton
-          userId={session.user.id}
-          onInserted={handleInsertImage}
-          disabled={submitting}
-        />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleAssistDoc}
+            disabled={aiLoading || submitting}
+            className="inline-flex items-center gap-1 rounded-lg border border-accent-200 bg-accent-50 px-2.5 py-1 text-xs font-medium text-accent-700 hover:bg-accent-100 disabled:opacity-50 dark:border-accent-800 dark:bg-accent-950/40 dark:text-accent-300"
+          >
+            ✨ AI tạo dàn ý
+          </button>
+          <ImageUploadButton
+            userId={session.user.id}
+            onInserted={handleInsertImage}
+            disabled={submitting}
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
