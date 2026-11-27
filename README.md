@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./docs/readme/devnest.svg" width="64" height="64" alt="">
+</p>
+
 <h1 align="center">DevNest</h1>
 
 <p align="center"><strong>A developer community for sharing what you build and learning from others.</strong></p>
