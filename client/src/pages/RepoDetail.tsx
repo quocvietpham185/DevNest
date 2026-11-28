@@ -4,7 +4,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import { fetchContentById, type FeedItem } from "../lib/content";
-import { fetchRepoReadme, refreshRepoMetadata, type FullReadme } from "../lib/api";
+import { fetchRepoReadme, refreshRepoMetadata, summarizeWithAi, type AiSummaryResult, type FullReadme } from "../lib/api";
 import { LikeButton } from "../components/LikeButton";
 import { BookmarkButton } from "../components/BookmarkButton";
 import { ReportButton } from "../components/ReportButton";
@@ -23,6 +23,8 @@ export function RepoDetail() {
   const [readmeError, setReadmeError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
+  const [aiSummary, setAiSummary] = useState<AiSummaryResult | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -151,14 +153,47 @@ export function RepoDetail() {
 
       {readme && (
         <section className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="mb-4 flex items-center justify-between border-b border-zinc-100 pb-3 dark:border-zinc-800">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3 dark:border-zinc-800">
             <span className="font-mono text-sm font-semibold text-zinc-800 dark:text-zinc-200">
               📄 {readme.name}
             </span>
-            <span className="text-xs text-zinc-400">
-              {(readme.size / 1024).toFixed(1)} KB (Phase 2 Auto-fetch)
-            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={aiLoading}
+                onClick={async () => {
+                  setAiLoading(true);
+                  try {
+                    const res = await summarizeWithAi(readme.content, item.title);
+                    setAiSummary(res);
+                  } finally {
+                    setAiLoading(false);
+                  }
+                }}
+                className="rounded-full bg-accent-500 px-3 py-1 text-xs font-medium text-white hover:bg-accent-600 disabled:opacity-50"
+              >
+                {aiLoading ? "Đang tóm tắt..." : "✨ Tóm tắt bằng AI"}
+              </button>
+              <span className="text-xs text-zinc-400">
+                {(readme.size / 1024).toFixed(1)} KB (Phase 2 Auto-fetch)
+              </span>
+            </div>
           </div>
+          {aiSummary && (
+            <div className="mb-5 rounded-xl border border-accent-200 bg-accent-50/70 p-4 text-sm dark:border-accent-800/50 dark:bg-accent-950/30">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">
+                ✨ Tóm tắt bởi AI ({aiSummary.source})
+              </p>
+              <p className="text-zinc-800 dark:text-zinc-200">{aiSummary.summary}</p>
+              {aiSummary.highlights.length > 0 && (
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-zinc-600 dark:text-zinc-300">
+                  {aiSummary.highlights.map((h, i) => (
+                    <li key={i}>{h}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
           <div className="markdown-body text-[15px] dark:text-zinc-200">
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
