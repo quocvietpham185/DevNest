@@ -20,10 +20,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# local tooling state (not part of the app)
-.claude/
-.agents/
-skills-lock.json
-
 # typescript
 *.tsbuildinfo
+
+# browser tests
+client/.playwright-dist/
+playwright-report/
+test-results/
