@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchLikeCount, hasLiked, toggleLike } from "../lib/content";
 import { useSession } from "../hooks/useSession";
 
-export function LikeButton({ contentId }: { contentId: string }) {
+export function LikeButton({ contentId, label = "Thích" }: { contentId: string; label?: string }) {
   const { session } = useSession();
   const [count, setCount] = useState(0);
   const [liked, setLiked] = useState(false);
@@ -34,6 +34,8 @@ export function LikeButton({ contentId }: { contentId: string }) {
   return (
     <button
       onClick={handleClick}
+      aria-label={`${label} (${count})`}
+      aria-pressed={liked}
       disabled={!session || busy}
       className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
         liked
