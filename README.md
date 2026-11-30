@@ -1,6 +1,17 @@
+<p align="center">
+  <img src="./docs/readme/devnest.svg" width="64" height="64" alt="">
+</p>
+
 <h1 align="center">DevNest</h1>
 
 <p align="center"><strong>A developer community for sharing what you build and learning from others.</strong></p>
+
+<p align="center">
+  <a href="./client/"><img src="./docs/readme/frontend.svg" width="122" height="32" alt="Frontend · React and Vite"></a>
+  <a href="./server/"><img src="./docs/readme/backend.svg" width="143" height="32" alt="Backend · Node.js and Express"></a>
+  <a href="./supabase/"><img src="./docs/readme/database.svg" width="108" height="32" alt="Database and authentication · Supabase"></a>
+  <a href="./server/src/routes/github.ts"><img src="./docs/readme/github.svg" width="113" height="32" alt="Integration · GitHub API"></a>
+</p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
@@ -19,12 +30,12 @@ Developers often share write-ups, questions, projects, and useful repositories i
 
 | Feature | What you can do |
 | --- | --- |
-| **Technical blog** | Write Markdown posts, save drafts, and publish articles with syntax-highlighted code blocks. Configure Supabase Storage to upload images from the editor. |
-| **Project showcase** | Describe a project, set its status, and link to its source code and live demo. |
-| **Developer Q&A** | Ask a tagged question, reply in the discussion, and accept an answer as the question author. |
-| **Repository sharing** | Share a public GitHub repository, preview its README, and view cached metadata. |
-| **Discovery and engagement** | Browse the feed, filter by tag, search across content types, comment, like, bookmark, and follow people or tags. |
-| **Accounts and moderation** | Sign in with email and password or GitHub OAuth, manage your profile, and report content. Admins can review reports, remove content, and manage accounts. |
+| ✍️ **Technical blog** | Write Markdown posts, save drafts, and publish articles with syntax-highlighted code blocks. Configure Supabase Storage to upload images from the editor. |
+| 🚀 **Project showcase** | Describe a project, set its status, and link to its source code and live demo. |
+| 💬 **Developer Q&A** | Ask a tagged question, reply in the discussion, and accept an answer as the question author. |
+| 📦 **Repository sharing** | Share a public GitHub repository, preview its README, and view cached metadata. |
+| 🧭 **Discovery and engagement** | Browse the feed, filter by tag, search across content types, comment, like, bookmark, and follow people or tags. |
+| 🛡️ **Accounts and moderation** | Sign in with email and password or GitHub OAuth, manage your profile, and report content. Admins can review reports, remove content, and manage accounts. |
 
 ## Architecture
 
@@ -110,3 +121,13 @@ where username = '<your-devnest-username>';
 ```
 
 </details>
+
+## Development checks
+
+| Command | What it runs |
+| --- | --- |
+| `npm run dev` | Express and Vite development servers |
+| `npm run build` | TypeScript compilation and production builds for both workspaces |
+| `npm run lint` | Client lint checks with Oxlint |
+
+For project background and future scope, see the [Product Requirements Document](./PRD.md) and [Feature Roadmap](./FEATURES.md).
