@@ -20,11 +20,6 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# local tooling state (not part of the app)
-.claude/
-.agents/
-skills-lock.json
-
 # typescript
 *.tsbuildinfo
 
