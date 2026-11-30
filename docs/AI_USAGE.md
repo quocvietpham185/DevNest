@@ -61,6 +61,20 @@ npm run eval:ai
 
 Để đánh giá Gemini thật, đặt `GEMINI_API_KEY` và tùy chọn `GEMINI_MODEL` trong `server/.env`, rồi chạy `npm run eval:ai -- --live`. Chế độ này chỉ tính đạt khi nguồn trả về là `gemini`. Các dấu hiệu ý chính chỉ kiểm tra độ bao phủ. Khi bảo vệ, đối chiếu kết quả với [README DevNest](../README.md) và hai [README mẫu](../server/eval/fixtures/) để đánh dấu thông tin đúng, thông tin thiếu và chi tiết không có căn cứ trong tài liệu gốc.
 
+### Kết quả kiểm thử Gemini thật
+
+Ngày 08/12/2026, Express chạy trên localhost với `gemini-3.6-flash`. Lần đầu đạt **2/5** ca và một số câu trả lời bị cắt giữa chừng. Sau khi đặt mức suy luận `MINIMAL` cho model mặc định, tăng giới hạn lên 2.048 token và bỏ phản hồi có trạng thái kết thúc chưa hoàn tất, lần chạy lại đạt **5/5**. Cả năm yêu cầu trả HTTP 200 và `source: gemini`, mất khoảng **0,9–2,4 giây mỗi yêu cầu** trong lần đo đó.
+
+| Ca | Đối chiếu với đầu vào |
+| --- | --- |
+| [DevNest](../README.md) | 4/4 dấu hiệu ý chính. Tóm tắt nêu đủ bốn loại nội dung, giao diện tiếng Việt và kiến trúc React, Express, Supabase. |
+| [Sensor Dashboard](../server/eval/fixtures/sensor-dashboard.md) | 3/3 dấu hiệu ý chính. Khớp với README về React, cảm biến nhiệt độ nhà kính và PostgreSQL. |
+| [Local Task CLI](../server/eval/fixtures/task-cli.md) | 3/3 dấu hiệu ý chính. Khớp với README về Python, SQLite và xuất CSV. |
+| Gợi ý tag | Có đủ `react`, `typescript` và `postgresql` trong 4 tag được gợi ý. |
+| Dàn ý Markdown | Đủ 4/4 mục yêu cầu và có thể chèn trực tiếp vào trình soạn thảo. |
+
+Trong trình duyệt, màn hình chi tiết hiển thị nhãn **Tóm tắt bởi Gemini** khi tóm tắt [README Vite](https://github.com/vitejs/vite/blob/main/README.md). Bản tóm tắt khớp nguồn về dev server, HMR, build bằng Rolldown và API plugin. Gemini gọi đích danh TypeScript, còn README mô tả API JavaScript có kiểu dữ liệu. Bản ghi repo trong lượt demo được mô phỏng để tránh sửa dữ liệu Supabase, còn README và phản hồi Gemini đều đến từ dịch vụ thật.
+
 ### Kiểm tra luồng người dùng bằng trình duyệt
 
 ```sh
