@@ -43,6 +43,11 @@ export function ContentCard({ item }: { item: FeedItem }) {
             {statusLabel}
           </span>
         )}
+        {item.kind === "post" && item.published === false && (
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+            Nháp
+          </span>
+        )}
         {item.kind === "repo" && item.language && (
           <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
             {item.language}

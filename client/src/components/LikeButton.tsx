@@ -22,6 +22,10 @@ export function LikeButton({ contentId }: { contentId: string }) {
     setCount((c) => c + (next ? 1 : -1));
     try {
       await toggleLike(contentId, session.user.id, !next);
+    } catch {
+      // Roll back the optimistic update (e.g. banned account, network error).
+      setLiked(!next);
+      setCount((c) => c + (next ? -1 : 1));
     } finally {
       setBusy(false);
     }

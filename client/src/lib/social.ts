@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient";
-import type { FeedItem } from "./content";
+import { FEED_SELECT, getOrCreateTag, normalize, type FeedItem } from "./content";
 
 // -- Bookmarks ---------------------------------------------------------
 
@@ -24,49 +24,7 @@ export async function toggleBookmark(contentId: string, userId: string, bookmark
   }
 }
 
-const FEED_SELECT_FOR_BOOKMARKS = `
-  content_items (
-    id, kind, title, created_at,
-    profiles!content_items_author_id_fkey ( id, username, avatar_url ),
-    content_tags ( tags ( name ) ),
-    posts ( body_markdown, published ),
-    projects ( description, status, repo_url, demo_url ),
-    repos ( description, stars, primary_language, github_url, owner, name, note ),
-    questions ( body_markdown, status )
-  )
-`;
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function normalizeContentItem(row: any): FeedItem {
-  const post = row.posts ?? null;
-  const project = row.projects ?? null;
-  const repo = row.repos ?? null;
-  const question = row.questions ?? null;
-  const bodyMarkdown = post?.body_markdown ?? project?.description ?? repo?.note ?? question?.body_markdown ?? null;
-
-  return {
-    id: row.id,
-    authorId: row.author_id,
-    kind: row.kind,
-    title: row.title,
-    createdAt: row.created_at,
-    author: row.profiles
-      ? { id: row.profiles.id, username: row.profiles.username, avatarUrl: row.profiles.avatar_url }
-      : null,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    tags: (row.content_tags ?? []).map((ct: any) => ct.tags?.name).filter(Boolean),
-    excerpt: bodyMarkdown ? bodyMarkdown.slice(0, 220) : repo?.description ?? null,
-    status: project?.status ?? question?.status ?? null,
-    stars: repo?.stars ?? null,
-    language: repo?.primary_language ?? null,
-    githubUrl: repo?.github_url ?? project?.repo_url ?? null,
-    repoOwner: repo?.owner ?? null,
-    repoName: repo?.name ?? null,
-    demoUrl: project?.demo_url ?? null,
-    bodyMarkdown,
-    published: post?.published ?? null,
-  };
-}
+const FEED_SELECT_FOR_BOOKMARKS = `content_items ( ${FEED_SELECT} )`;
 
 export async function fetchBookmarkedItems(userId: string): Promise<FeedItem[]> {
   const { data, error } = await supabase
@@ -76,7 +34,7 @@ export async function fetchBookmarkedItems(userId: string): Promise<FeedItem[]> 
     .order("created_at", { ascending: false });
   if (error) throw error;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).map((row: any) => normalizeContentItem(row.content_items)).filter((item) => item.id);
+  return (data ?? []).map((row: any) => row.content_items).filter(Boolean).map(normalize);
 }
 
 // -- Follow user ---------------------------------------------------------
@@ -147,3 +105,27 @@ export async function toggleFollowTag(tagName: string, userId: string, following
     if (error) throw error;
   }
 }
+
+export async function fetchUserFollowedTags(userId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("tag_follows")
+    .select("tags ( name )")
+    .eq("user_id", userId);
+  if (error) throw error;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).map((row: any) => row.tags?.name).filter(Boolean);
+}
+
+export async function saveUserFollowedTags(userId: string, tagNames: string[]): Promise<void> {
+  const cleanNames = [...new Set(tagNames.map((t) => t.trim().toLowerCase()).filter(Boolean))];
+  for (const name of cleanNames) {
+    // Shared helper: select-then-insert, since users have no UPDATE right on tags.
+    const tagId = await getOrCreateTag(name);
+    // ignoreDuplicates → ON CONFLICT DO NOTHING, which needs only INSERT privilege.
+    const { error } = await supabase
+      .from("tag_follows")
+      .upsert({ tag_id: tagId, user_id: userId }, { onConflict: "user_id,tag_id", ignoreDuplicates: true });
+    if (error) throw error;
+  }
+}
+

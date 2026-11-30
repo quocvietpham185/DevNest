@@ -19,6 +19,8 @@ export function BookmarkButton({ contentId }: { contentId: string }) {
     setSaved(next);
     try {
       await toggleBookmark(contentId, session.user.id, !next);
+    } catch {
+      setSaved(!next);
     } finally {
       setBusy(false);
     }
