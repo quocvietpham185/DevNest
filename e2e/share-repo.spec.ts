@@ -85,7 +85,26 @@ test("a failed lookup leaves the form usable and a duplicate gets a clear messag
   await page.getByRole("button", { name: "Fetch from GitHub" }).click();
   await expect(page.getByRole("status")).toContainText("You can still share");
   await page.getByRole("textbox", { name: "Note" }).fill("Note preserved when submission fails.");
+  const cleanup = page.waitForResponse((response) =>
+    response.request().method() === "DELETE" &&
+    new URL(response.url()).searchParams.get("id") === `eq.${repoId}`);
   await page.getByRole("button", { name: "Share repository", exact: true }).click();
+  expect((await cleanup).status()).toBe(204);
   await expect(page.getByRole("alert")).toHaveText("This repository has already been shared on DevNest.");
   await expect(page.getByRole("textbox", { name: "Note" })).toHaveValue("Note preserved when submission fails.");
+});
+
+test("a stalled GitHub lookup times out and the user can still publish", async ({ page }) => {
+  await signIn(page);
+  const reportPendingLookup = page.waitForRequest("**/api/repos/lookup");
+  // Keep the request stalled and let the browser's real timeout end the lookup.
+  await page.route("**/api/repos/lookup", () => {});
+  await page.goto("/share-repo");
+  await page.getByRole("textbox", { name: "GitHub repository URL" }).fill("vitejs/vite");
+  await page.getByRole("button", { name: "Fetch from GitHub" }).click();
+  await reportPendingLookup;
+  await expect(page.getByRole("status")).toContainText("You can still share", { timeout: 4_000 });
+  await page.getByRole("textbox", { name: "Note" }).fill("Shared without GitHub metadata.");
+  await page.getByRole("button", { name: "Share repository", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "vitejs/vite" })).toBeVisible();
 });

@@ -72,8 +72,7 @@ export function ShareRepo() {
     setLookupLoading(true);
     setLookupNotice(null);
     try {
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(8_000)]);
-      const metadata = await lookupRepo(repo.githubUrl, signal);
+      const metadata = await lookupRepo(repo.githubUrl, request.signal);
       if (lookupRequest.current !== request) return;
       setDescription(metadata.description ?? "");
       setStars(metadata.stars);

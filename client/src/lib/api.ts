@@ -63,12 +63,15 @@ export interface GitHubActivityEvent {
 }
 
 /** Calls the Express backend, which proxies the GitHub API. */
-export async function lookupRepo(repoUrl: string, signal = AbortSignal.timeout(8_000)): Promise<RepoMetadata> {
+const REPO_LOOKUP_TIMEOUT_MS = 3_000;
+
+export async function lookupRepo(repoUrl: string, cancelSignal?: AbortSignal): Promise<RepoMetadata> {
+  const timeout = AbortSignal.timeout(REPO_LOOKUP_TIMEOUT_MS);
   const response = await fetch(`${API_BASE_URL}/api/repos/lookup`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ repoUrl }),
-    signal,
+    signal: cancelSignal ? AbortSignal.any([cancelSignal, timeout]) : timeout,
   });
 
   const data = await response.json();
