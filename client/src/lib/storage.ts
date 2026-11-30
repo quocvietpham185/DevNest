@@ -1,4 +1,5 @@
 import { supabase } from "./supabaseClient";
+import i18n from "../i18n";
 
 /**
  * Uploads an image to Supabase Storage bucket `post-images`.
@@ -15,7 +16,7 @@ export async function uploadPostImage(file: File, userId: string): Promise<strin
   if (error) {
     // If Supabase Storage bucket is not yet created, provide a warning and fallback
     console.warn("Supabase storage upload error:", error.message);
-    throw new Error(`Lỗi tải ảnh lên: ${error.message}. Vui lòng tạo bucket 'post-images' trong Supabase Storage.`);
+    throw new Error(i18n.t("imageUpload.storageError", { message: error.message }));
   }
 
   const { data } = supabase.storage.from("post-images").getPublicUrl(fileName);

@@ -1,5 +1,6 @@
 import { supabase } from "./supabaseClient";
 import { deleteContent, type ContentKind } from "./content";
+import i18n from "../i18n";
 
 export { deleteContent };
 
@@ -147,7 +148,7 @@ export async function setUserBanned(userId: string, banned: boolean, reason?: st
 export async function reportContent(contentId: string, reporterId: string, reason: string) {
   const { error } = await supabase.from("reports").insert({ content_id: contentId, reporter_id: reporterId, reason });
   if (error) {
-    if (error.code === "23505") throw new Error("Bạn đã báo cáo nội dung này rồi.");
+    if (error.code === "23505") throw new Error(i18n.t("errors.alreadyReported"));
     throw error;
   }
 }

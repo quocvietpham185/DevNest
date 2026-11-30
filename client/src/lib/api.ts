@@ -1,11 +1,16 @@
 import { supabase } from "./supabaseClient";
+import i18n from "../i18n";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000";
+
+function activeLang() {
+  return i18n.language?.startsWith("vi") ? "vi" : "en";
+}
 
 async function authHeaders(): Promise<Record<string, string>> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new Error("Bạn cần đăng nhập để thực hiện thao tác này");
+  if (!token) throw new Error(i18n.t("errors.authRequired"));
   return { Authorization: `Bearer ${token}` };
 }
 
@@ -111,7 +116,7 @@ export async function syncGitHubProfile(userId: string, githubUsername: string) 
   const response = await fetch(`${API_BASE_URL}/api/github/sync-profile`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-    body: JSON.stringify({ userId, githubUsername }),
+    body: JSON.stringify({ userId, githubUsername, lang: activeLang() }),
   });
   const data = await response.json();
   if (!response.ok) {
@@ -122,7 +127,9 @@ export async function syncGitHubProfile(userId: string, githubUsername: string) 
 
 /** Phase 2: Fetch recent GitHub activity */
 export async function fetchGitHubActivity(username: string): Promise<GitHubActivityEvent[]> {
-  const response = await fetch(`${API_BASE_URL}/api/github/activity/${encodeURIComponent(username)}`);
+  const response = await fetch(
+    `${API_BASE_URL}/api/github/activity/${encodeURIComponent(username)}?lang=${activeLang()}`,
+  );
   const data = await response.json();
   if (!response.ok) {
     throw new Error(data.error ?? "Failed to fetch GitHub activity");
@@ -151,11 +158,11 @@ export async function summarizeWithAi(content: string, title?: string): Promise<
   const response = await fetch(`${API_BASE_URL}/api/ai/summarize`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content, title }),
+    body: JSON.stringify({ content, title, lang: activeLang() }),
   });
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.error ?? "Không thể tóm tắt bằng AI");
+    throw new Error(data.error ?? i18n.t("errors.aiSummarizeFailed"));
   }
   return data as AiSummaryResult;
 }
@@ -165,11 +172,11 @@ export async function suggestTagsWithAi(title: string, body: string): Promise<{ 
   const response = await fetch(`${API_BASE_URL}/api/ai/suggest-tags`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title, body }),
+    body: JSON.stringify({ title, body, lang: activeLang() }),
   });
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.error ?? "Không thể gợi ý tag bằng AI");
+    throw new Error(data.error ?? i18n.t("errors.aiSuggestTagsFailed"));
   }
   return data as { tags: string[]; source: string };
 }
@@ -179,11 +186,11 @@ export async function assistDocWithAi(title: string, body?: string): Promise<{ m
   const response = await fetch(`${API_BASE_URL}/api/ai/assist-doc`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title, body }),
+    body: JSON.stringify({ title, body, lang: activeLang() }),
   });
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.error ?? "Không thể tạo dàn ý bằng AI");
+    throw new Error(data.error ?? i18n.t("errors.aiOutlineFailed"));
   }
   return data as { markdown: string; source: string };
 }

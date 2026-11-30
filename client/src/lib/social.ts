@@ -1,5 +1,6 @@
 import { supabase } from "./supabaseClient";
 import { FEED_SELECT, getOrCreateTag, normalize, type FeedItem } from "./content";
+import i18n from "../i18n";
 
 // -- Bookmarks ---------------------------------------------------------
 
@@ -96,7 +97,7 @@ export async function isFollowingTag(tagName: string, userId: string) {
 
 export async function toggleFollowTag(tagName: string, userId: string, following: boolean) {
   const tagId = await findTagId(tagName);
-  if (!tagId) throw new Error(`Không tìm thấy tag "${tagName}"`);
+  if (!tagId) throw new Error(i18n.t("errors.tagNotFound", { name: tagName }));
   if (following) {
     const { error } = await supabase.from("tag_follows").delete().eq("tag_id", tagId).eq("user_id", userId);
     if (error) throw error;

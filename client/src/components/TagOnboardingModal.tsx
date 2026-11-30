@@ -99,7 +99,7 @@ function UserTagOnboarding({ userId }: { userId: string }) {
       return;
     }
     if (selectedTags.length >= 5) {
-      setError("Bạn chỉ có thể chọn tối đa 5 chủ đề quan tâm.");
+      setError(t("onboarding.maxError"));
       return;
     }
     setError(null);
