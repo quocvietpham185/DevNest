@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feat/ai-governance-and-tests]
   workflow_dispatch:
 
 permissions:
@@ -14,6 +14,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  database:
+    name: Draft visibility (PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: devnest
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: >-
+          --health-cmd "pg_isready -U postgres -d devnest"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify draft visibility under PostgreSQL RLS
+        env:
+          DB_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker cp supabase/. "$DB_CONTAINER:/tmp/devnest"
+          docker exec "$DB_CONTAINER" psql -X -U postgres -d devnest -f /tmp/devnest/test/draft-visibility.sql
+
   checks:
     name: Lint, test and build (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
