@@ -19,7 +19,7 @@ Kết quả và phạm vi xác minh được lưu tại [hồ sơ nghiệm thu](
 | Dàn ý Markdown | Phản hồi mô phỏng có một tiêu đề thật. Ba tiêu đề còn lại nằm trong khối mã. API vẫn trả `source: gemini`. | Yêu cầu tiêu đề theo đúng thứ tự và kiểm tra bên ngoài khối mã. Dàn ý không đạt dùng `template-fallback`. Test bổ sung xác nhận dàn ý tiếng Việt đủ mục vẫn giữ nhãn `gemini`. |
 | Hạn mức nhà cung cấp | Nhiều lượt gọi liên tiếp trong một tiến trình cùng dùng khóa Gemini của server. Mã cơ sở chưa giới hạn số lượt chuyển tới nhà cung cấp. | Giới hạn 30 lượt gọi/phút/tiến trình. Test với đồng hồ giả lập chứng minh lượt tiếp theo dùng fallback và chuyển lại Gemini sau khi cửa sổ hết hạn. |
 
-Hai test hồi quy đầu tiên được chạy lại với cùng fixture trên bản `f73aa9b` và thất bại đúng ở nhãn nguồn. Các assertion tương ứng đạt sau [bản sửa 8c440b0](https://github.com/quocvietpham185/DevNest/commit/8c440b0). [Fixture và assertion](../../server/test/api.test.ts)
+Hai test hồi quy đầu tiên được chạy lại với cùng fixture trên bản cơ sở `f73aa9b` và thất bại đúng ở nhãn nguồn. Các assertion tương ứng đạt sau bản sửa `8c440b0`, hiện là [`1312a76` trên nhánh](https://github.com/quocvietpham185/DevNest/commit/1312a76de469ceb28287db92c405addba649aa02). [Fixture và assertion](../../server/test/api.test.ts)
 
 Kiểm tra tên công nghệ có phạm vi hữu hạn. Nó xác minh những thuật ngữ đã định nghĩa, còn độ chính xác của các nhận định khác cần được đối chiếu với README gốc.
 
