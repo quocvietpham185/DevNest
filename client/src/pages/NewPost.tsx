@@ -18,6 +18,7 @@ export function NewPost() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent, publish: boolean) {
     e.preventDefault();
@@ -45,6 +46,7 @@ export function NewPost() {
   }
 
   async function handleSuggestTags() {
+    setAiNotice(null);
     if (!title.trim() && !body.trim()) {
       setError("Nhập tiêu đề hoặc nội dung trước khi dùng AI gợi ý tag.");
       return;
@@ -54,6 +56,7 @@ export function NewPost() {
     try {
       const res = await suggestTagsWithAi(title, body);
       setTags(res.tags.join(", "));
+      setAiNotice(res.source === "gemini" ? "Tag do Gemini gợi ý." : "Tag được gợi ý theo từ khóa.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "AI gợi ý tag thất bại");
     } finally {
@@ -62,6 +65,7 @@ export function NewPost() {
   }
 
   async function handleAssistDoc() {
+    setAiNotice(null);
     if (!title.trim()) {
       setError("Nhập tiêu đề bài viết trước khi dùng AI tạo dàn ý.");
       return;
@@ -71,6 +75,7 @@ export function NewPost() {
     try {
       const res = await assistDocWithAi(title, body);
       setBody((prev) => (prev.trim() ? `${prev}\n\n${res.markdown}` : res.markdown));
+      setAiNotice(res.source === "gemini" ? "Dàn ý do Gemini tạo." : "Đã chèn dàn ý từ mẫu có sẵn.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "AI tạo dàn ý thất bại");
     } finally {
@@ -147,6 +152,7 @@ export function NewPost() {
         </div>
       </div>
 
+      {aiNotice && <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">{aiNotice}</p>}
       {error && <ErrorState message={error} />}
 
       <div className="flex justify-end gap-2">

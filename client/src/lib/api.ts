@@ -1,4 +1,13 @@
+import { supabase } from "./supabaseClient";
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000";
+
+async function authHeaders(): Promise<Record<string, string>> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error("Bạn cần đăng nhập để thực hiện thao tác này");
+  return { Authorization: `Bearer ${token}` };
+}
 
 export interface RepoMetadata {
   owner: string;
@@ -74,6 +83,7 @@ export async function fetchRepoReadme(repoUrl: string): Promise<FullReadme> {
 export async function refreshRepoMetadata(repoId: string): Promise<{ success: boolean; metadata: RepoMetadata }> {
   const response = await fetch(`${API_BASE_URL}/api/repos/${repoId}/refresh`, {
     method: "POST",
+    headers: await authHeaders(),
   });
   const data = await response.json();
   if (!response.ok) {
@@ -96,7 +106,7 @@ export async function fetchGitHubProfile(username: string): Promise<GitHubUserPr
 export async function syncGitHubProfile(userId: string, githubUsername: string) {
   const response = await fetch(`${API_BASE_URL}/api/github/sync-profile`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
     body: JSON.stringify({ userId, githubUsername }),
   });
   const data = await response.json();
