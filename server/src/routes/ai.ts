@@ -42,14 +42,27 @@ async function callGemini(prompt: string): Promise<string | null> {
 }
 
 function extractiveSummary(text: string, title?: string): { summary: string; highlights: string[] } {
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.replace(/^#+\s*/, "").replace(/[*_`>\[\]]/g, "").trim())
-    .filter((l) => l.length > 25 && !l.startsWith("http") && !l.startsWith("!["));
+  const lines: string[] = [];
+  let fence = "";
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    const marker = line.match(/^(`{3,}|~{3,})/)?.[1];
+    if (marker) {
+      if (!fence) fence = marker;
+      else if (marker.startsWith(fence) && line === marker) fence = "";
+      continue;
+    }
+    if (fence || /^(?:<|!\[|\[!\[|\||#{1,6}\s|https?:\/\/)/.test(line)) continue;
+
+    const content = line.replace(/^[-*+]\s+/, "")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/[*_`>]/g, "").trim();
+    if (content.length > 25) lines.push(content);
+  }
 
   const summary =
     lines.slice(0, 2).join(" ") ||
-    (title ? `Dự án ${title} tập trung vào xây dựng và chia sẻ giải pháp phần mềm.` : "Không đủ nội dung để tóm tắt.");
+    (title ? `README của ${title} chưa đủ nội dung để tóm tắt.` : "Không đủ nội dung để tóm tắt.");
   const highlights = lines.slice(2, 5).map((l) => (l.length > 120 ? `${l.slice(0, 117)}...` : l));
 
   return { summary, highlights };
