@@ -10,13 +10,12 @@ const clientOrigin = process.env.CLIENT_ORIGIN ?? "http://localhost:5173";
 
 app.use(cors({ origin: clientOrigin }));
 // GitHub signs the exact bytes of its JSON delivery.
-app.use(express.json({
+app.use("/api/github/webhook", express.json({
   verify: (req, _res, body) => {
-    if (req.url?.split("?", 1)[0] === "/api/github/webhook") {
-      (req as express.Request & { rawBody?: Buffer }).rawBody = body;
-    }
+    (req as express.Request & { rawBody?: Buffer }).rawBody = body;
   },
 }));
+app.use(express.json());
 app.use((req, _res, next) => {
   const startedAt = Date.now();
   _res.on("finish", () => {
