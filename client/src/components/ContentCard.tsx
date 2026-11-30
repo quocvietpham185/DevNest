@@ -42,7 +42,7 @@ function formatDate(iso: string) {
   }
 }
 
-export function ContentCard({ item }: { item: FeedItem }) {
+export function ContentCard({ item, tagLink }: { item: FeedItem; tagLink?: (tag: string) => string }) {
   const href = `/${KIND_PATH[item.kind]}/${item.id}`;
   const statusLabel =
     item.kind === "project" ? PROJECT_STATUS_LABEL[item.status ?? ""] : item.kind === "question" ? QUESTION_STATUS_LABEL[item.status ?? ""] : null;
@@ -94,7 +94,7 @@ export function ContentCard({ item }: { item: FeedItem }) {
             </Link>
           )}
           {item.tags.map((tag) => (
-            <TagPill key={tag} tag={tag} />
+            <TagPill key={tag} tag={tag} to={tagLink?.(tag)} />
           ))}
         </div>
 
