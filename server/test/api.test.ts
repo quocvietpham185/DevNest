@@ -167,6 +167,81 @@ test("the default Gemini model uses minimal thinking and incomplete generations 
   assert.equal(request.generationConfig.maxOutputTokens, 2048);
 });
 
+test("a summary that adds a technology absent from the README falls back to source text", async (t) => {
+  useEnvironment(t, "GEMINI_API_KEY", "local-test-gemini-key");
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    candidates: [{ finishReason: "STOP", content: { parts: [
+      { text: "Uses React and PostgreSQL to render analytics.\n- The API runs on TypeScript." },
+    ] } }],
+  }));
+
+  const response = await post("/api/ai/summarize", {
+    lang: "en",
+    title: "Analytics dashboard",
+    content: "Displays daily statistics from a PostgreSQL database.\nUses React to render a search interface.",
+  });
+  assert.equal(response.status, 200);
+  const output = await response.json();
+  assert.equal(output.source, "extractive-fallback");
+  assert.match(output.summary, /PostgreSQL database/);
+  assert.doesNotMatch([output.summary, ...output.highlights].join(" "), /TypeScript/i);
+});
+
+test("a provider outline with missing or fenced sections falls back to the full template", async (t) => {
+  useEnvironment(t, "GEMINI_API_KEY", "local-test-gemini-key");
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    candidates: [{ finishReason: "STOP", content: { parts: [
+      { text: "## Introduction\n\nThe dashboard displays metrics.\n\n```md\n## Architecture & Implementation\n## Code Example\n## Conclusion\n```" },
+    ] } }],
+  }));
+
+  const response = await post("/api/ai/assist-doc", { title: "Analytics dashboard", lang: "en" });
+  assert.equal(response.status, 200);
+  const output = await response.json();
+  assert.equal(output.source, "template-fallback");
+  assert.match(output.markdown, /^## Code Example$/m);
+  assert.match(output.markdown, /^## Conclusion$/m);
+});
+
+test("a complete localized outline retains the provider source", async (t) => {
+  useEnvironment(t, "GEMINI_API_KEY", "local-test-gemini-key");
+  const markdown = [
+    "## Giới thiệu", "Mục tiêu của bảng điều khiển.",
+    "## Kiến trúc & Cách triển khai", "Tách phần đọc và hiển thị.",
+    "## Ví dụ minh họa", "```js\n// A code example\n```",
+    "## Kết luận", "Tổng hợp các bước.",
+  ].join("\n\n");
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    candidates: [{ finishReason: "STOP", content: { parts: [{ text: markdown }] } }],
+  }));
+
+  const response = await post("/api/ai/assist-doc", { title: "Bảng điều khiển", lang: "vi" });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { markdown, source: "gemini" });
+});
+
+test("AI uses fallback when this server's Gemini budget is exhausted and recovers after reset", async (t) => {
+  useEnvironment(t, "GEMINI_API_KEY", "local-test-gemini-key");
+  let now = Date.now() + 120_000;
+  t.mock.method(Date, "now", () => now);
+  const provider = t.mock.method(globalThis, "fetch", async () => Response.json({
+    candidates: [{ finishReason: "STOP", content: { parts: [{ text: "Reads PostgreSQL statistics." }] } }],
+  }));
+
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const response = await post("/api/ai/summarize", summaryInput);
+    assert.equal((await response.json()).source, "gemini");
+  }
+  const overBudget = await post("/api/ai/summarize", summaryInput);
+  assert.equal((await overBudget.json()).source, "extractive-fallback");
+  assert.equal(provider.mock.callCount(), 30);
+
+  now += 60_000;
+  const recovered = await post("/api/ai/summarize", summaryInput);
+  assert.equal((await recovered.json()).source, "gemini");
+  assert.equal(provider.mock.callCount(), 31);
+});
+
 test("sitemap excludes draft content items and renders valid XML", async (t) => {
   const seenUrls: string[] = [];
   t.mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {

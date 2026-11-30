@@ -10,9 +10,35 @@ const KNOWN_TECH_TAGS = [
   "kubernetes", "redis", "mongodb", "git", "linux", "security", "testing",
 ];
 
+const technologyNames = [
+  "React", "TypeScript", "JavaScript", "Python", "Next.js", "Node.js", "Tailwind CSS",
+  "Rust", "Docker", "PostgreSQL", "SQLite", "Supabase", "Express", "Vite", "GraphQL",
+  "Kubernetes", "Redis", "MongoDB", "MySQL", "Django", "Flask", "Vue", "Angular", "Svelte",
+];
+const technologyPatterns = technologyNames.map((name) => {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\b${escaped}\\b`, "i");
+});
+
+const outlineHeadings = {
+  en: ["Introduction", "Architecture & Implementation", "Code Example", "Conclusion"],
+  vi: ["Giới thiệu", "Kiến trúc & Cách triển khai", "Ví dụ minh họa", "Kết luận"],
+};
+
+const providerBudget = { expiresAt: 0, used: 0 };
+const PROVIDER_REQUESTS_PER_MINUTE = 30;
+
 async function callGemini(prompt: string): Promise<string | null> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
+
+  const now = Date.now();
+  if (now >= providerBudget.expiresAt) {
+    providerBudget.expiresAt = now + 60_000;
+    providerBudget.used = 0;
+  }
+  if (providerBudget.used >= PROVIDER_REQUESTS_PER_MINUTE) return null;
+  providerBudget.used += 1;
 
   const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -51,8 +77,7 @@ async function callGemini(prompt: string): Promise<string | null> {
   }
 }
 
-function extractiveSummary(text: string, title?: string, isEn = false): { summary: string; highlights: string[] } {
-  const lines: string[] = [];
+function* markdownOutsideFences(text: string) {
   let fence = "";
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
@@ -62,7 +87,14 @@ function extractiveSummary(text: string, title?: string, isEn = false): { summar
       else if (marker.startsWith(fence) && line === marker) fence = "";
       continue;
     }
-    if (fence || /^(?:<|!\[|\[!\[|\||#{1,6}\s|https?:\/\/)/.test(line)) continue;
+    if (!fence) yield line;
+  }
+}
+
+function extractiveSummary(text: string, title?: string, isEn = false): { summary: string; highlights: string[] } {
+  const lines: string[] = [];
+  for (const line of markdownOutsideFences(text)) {
+    if (/^(?:<|!\[|\[!\[|\||#{1,6}\s|https?:\/\/)/.test(line)) continue;
 
     const content = line
       .replace(/^[-*+]\s+/, "")
@@ -114,7 +146,8 @@ aiRouter.post("/summarize", async (req, res) => {
 
   const aiText = await callGemini(prompt);
 
-  if (aiText) {
+  const sourceText = `${shortTitle ?? ""}\n${trimmed}`;
+  if (aiText && technologyPatterns.every((pattern) => !pattern.test(aiText) || pattern.test(sourceText))) {
     const lines = aiText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     const highlights = lines.filter((line) => line.startsWith("- ")).slice(0, 3).map((line) => line.slice(2));
     const summary = lines.filter((line) => !line.startsWith("- ")).join(" ");
@@ -169,12 +202,16 @@ aiRouter.post("/assist-doc", async (req, res) => {
   }
 
   const shortTitle = title.slice(0, 200);
+  const headings = isEn ? outlineHeadings.en : outlineHeadings.vi;
+  const requiredHeadings = headings.map((heading) => `## ${heading}`).join("\n");
   const prompt = isEn
-    ? `Create a technical article outline in English Markdown. Write four level-2 sections: Introduction, Architecture & Implementation, Code Example, and Conclusion. Include at most 3 concise bullet points per section. Return raw Markdown ready to insert into an editor, without wrapping it in a markdown code fence.\n\n${JSON.stringify({ title: shortTitle, body: body.slice(0, 1000) })}`
-    : `Tạo dàn ý bài viết kỹ thuật bằng Markdown tiếng Việt. Viết bốn mục cấp hai: Giới thiệu, Kiến trúc / Cách làm, Ví dụ minh họa và Kết luận. Mỗi mục có tối đa 3 ý ngắn. Trả trực tiếp nội dung Markdown để chèn vào trình soạn thảo, không bọc trong khối mã.\n\n${JSON.stringify({ title: shortTitle, body: body.slice(0, 1000) })}`;
+    ? `Create a technical article outline in English Markdown. Use these exact headings in order:\n${requiredHeadings}\nInclude at most 3 concise bullet points per section. Return raw Markdown without wrapping it in a code fence.\n\n${JSON.stringify({ title: shortTitle, body: body.slice(0, 1000) })}`
+    : `Tạo dàn ý Markdown tiếng Việt theo đúng thứ tự và nội dung tiêu đề sau:\n${requiredHeadings}\nMỗi mục có tối đa 3 ý ngắn. Trả Markdown trực tiếp, không bọc toàn bộ dàn ý trong khối mã.\n\n${JSON.stringify({ title: shortTitle, body: body.slice(0, 1000) })}`;
 
   const aiText = await callGemini(prompt);
-  if (aiText) {
+  const actualHeadings = [...markdownOutsideFences(aiText ?? "")].filter((line) => /^## .+/.test(line));
+  if (aiText && !/^(?:```|~~~)/.test(aiText) &&
+    actualHeadings.join("\n") === requiredHeadings) {
     res.json({ markdown: aiText, source: "gemini" });
     return;
   }
