@@ -27,23 +27,27 @@
 
 ## Overview
 
-Developers often share write-ups, questions, projects, and useful repositories in different places. DevNest brings those four types of content into a single searchable feed. Tags connect related work, and each content type has its own publishing form and detail page. The app interface is primarily in Vietnamese.
+Developers often share write-ups, questions, projects, and useful repositories in different places. DevNest brings those four types of content into a single searchable feed. Tags connect related work, and each content type has its own publishing form and detail page. The interface supports **English (default) and Vietnamese (`EN | VI`)** with Light, Dark, and System themes.
 
 ## App screenshots
 
-These screenshots show DevNest running locally with sample posts, projects, and discussions. Click an image to view it at full size.
+These screenshots show the redesigned minimalist editorial UI of DevNest running locally (`EN` default with `EN | VI` switching and Light/Dark themes). Click an image to view it at full size.
 
-### Community feed
+### Community feed (Light mode)
 
-[![DevNest home feed with a technical post, a project, a resolved question, and a shared repository](./docs/readme/screenshots/feed.png)](./docs/readme/screenshots/feed.png)
+[![DevNest editorial bento home feed with community overview metrics, content filters, and quick actions](./docs/readme/screenshots/feed.png)](./docs/readme/screenshots/feed.png)
 
-| Markdown editor | Developer Q&A |
+| Dark mode | GitHub repository catalog |
 | --- | --- |
-| [![Markdown editor with a side-by-side preview and draft and publish controls](./docs/readme/screenshots/editor.png)](./docs/readme/screenshots/editor.png) | [![A resolved React question with two replies and an accepted answer](./docs/readme/screenshots/qa.png)](./docs/readme/screenshots/qa.png) |
+| [![DevNest home feed in warm monochrome dark mode](./docs/readme/screenshots/feed-dark.png)](./docs/readme/screenshots/feed-dark.png) | [![Featured GitHub repository catalog with domain filters, language and star filters](./docs/readme/screenshots/repos.png)](./docs/readme/screenshots/repos.png) |
 
-| Project showcase | GitHub repository preview |
+| GitHub repository detail &amp; README | Developer Q&amp;A |
 | --- | --- |
-| [![StudyFlow project detail with its status, tags, and community feedback](./docs/readme/screenshots/project.png)](./docs/readme/screenshots/project.png) | [![DevNest repository detail showing a Gemini summary and the rendered GitHub README](./docs/readme/screenshots/repo-readme.png)](./docs/readme/screenshots/repo-readme.png) |
+| [![Repository detail view with metadata and rendered GitHub README](./docs/readme/screenshots/repo-readme.png)](./docs/readme/screenshots/repo-readme.png) | [![Developer Q&amp;A and discussions view with needs-help tab and sorting](./docs/readme/screenshots/qa.png)](./docs/readme/screenshots/qa.png) |
+
+| Find collaborators |
+| --- |
+| [![Collaborations view for recruiting projects and micro-tasks](./docs/readme/screenshots/collaborations.png)](./docs/readme/screenshots/collaborations.png) |
 
 ## Features
 

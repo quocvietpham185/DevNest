@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { isBookmarked, toggleBookmark } from "../lib/social";
 import { useSession } from "../hooks/useSession";
+import { IconBookmark } from "./Icons";
 
 export function BookmarkButton({ contentId }: { contentId: string }) {
+  const { t } = useTranslation();
   const { session } = useSession();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -30,13 +33,15 @@ export function BookmarkButton({ contentId }: { contentId: string }) {
     <button
       onClick={handleClick}
       disabled={!session || busy}
-      className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+      aria-pressed={saved}
+      className={`inline-flex items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-all duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 ${
         saved
-          ? "bg-accent-500 text-white"
-          : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+          ? "border-[#111111] bg-[#111111] text-white dark:border-[#F5F4F0] dark:bg-[#F5F4F0] dark:text-[#111111]"
+          : "border-[#EAEAEA] bg-white text-[#2F3437] hover:bg-[#F7F6F3] dark:border-[#2A2A28] dark:bg-[#191918] dark:text-[#D5D4D0] dark:hover:bg-[#232321]"
       }`}
     >
-      {saved ? "Đã lưu" : "Lưu"}
+      <IconBookmark filled={saved} className="h-3.5 w-3.5" />
+      <span>{saved ? t("actions.saved") : t("actions.save")}</span>
     </button>
   );
 }
