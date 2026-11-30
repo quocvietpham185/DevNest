@@ -16,13 +16,18 @@ async function callGemini(prompt: string): Promise<string | null> {
 
   const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const generationConfig = {
+    temperature: 0.3,
+    maxOutputTokens: 2048,
+    ...(model === DEFAULT_GEMINI_MODEL ? { thinkingConfig: { thinkingLevel: "MINIMAL" } } : {}),
+  };
   try {
     const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.3, maxOutputTokens: 1024 },
+        generationConfig,
       }),
       signal: AbortSignal.timeout(12_000),
     });
@@ -31,9 +36,14 @@ async function callGemini(prompt: string): Promise<string | null> {
       return null;
     }
     const data = (await response.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+      candidates?: Array<{ finishReason?: string; content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
     };
-    const parts = data.candidates?.[0]?.content?.parts ?? [];
+    const candidate = data.candidates?.[0];
+    if (candidate?.finishReason && candidate.finishReason !== "STOP") {
+      console.warn("[gemini] Generation did not complete. Using fallback.");
+      return null;
+    }
+    const parts = candidate?.content?.parts ?? [];
     return parts.filter((part) => !part.thought).map((part) => part.text ?? "").join("").trim() || null;
   } catch {
     console.warn("[gemini] Request failed. Using fallback.");
@@ -42,14 +52,27 @@ async function callGemini(prompt: string): Promise<string | null> {
 }
 
 function extractiveSummary(text: string, title?: string): { summary: string; highlights: string[] } {
-  const lines = text
-    .split(/\r?\n/)
-    .map((l) => l.replace(/^#+\s*/, "").replace(/[*_`>\[\]]/g, "").trim())
-    .filter((l) => l.length > 25 && !l.startsWith("http") && !l.startsWith("!["));
+  const lines: string[] = [];
+  let fence = "";
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    const marker = line.match(/^(`{3,}|~{3,})/)?.[1];
+    if (marker) {
+      if (!fence) fence = marker;
+      else if (marker.startsWith(fence) && line === marker) fence = "";
+      continue;
+    }
+    if (fence || /^(?:<|!\[|\[!\[|\||#{1,6}\s|https?:\/\/)/.test(line)) continue;
+
+    const content = line.replace(/^[-*+]\s+/, "")
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+      .replace(/[*_`>]/g, "").trim();
+    if (content.length > 25) lines.push(content);
+  }
 
   const summary =
     lines.slice(0, 2).join(" ") ||
-    (title ? `Dự án ${title} tập trung vào xây dựng và chia sẻ giải pháp phần mềm.` : "Không đủ nội dung để tóm tắt.");
+    (title ? `README của ${title} chưa đủ nội dung để tóm tắt.` : "Không đủ nội dung để tóm tắt.");
   const highlights = lines.slice(2, 5).map((l) => (l.length > 120 ? `${l.slice(0, 117)}...` : l));
 
   return { summary, highlights };
@@ -77,7 +100,7 @@ aiRouter.post("/summarize", async (req, res) => {
   const trimmed = content.slice(0, 8000);
   const shortTitle = title?.slice(0, 200);
   const aiText = await callGemini(
-    `Tóm tắt README/dự án bằng tiếng Việt trong tối đa 3 câu và liệt kê tối đa 3 điểm nổi bật bắt đầu bằng "- ". Chỉ dựa trên dữ liệu sau:\n\n${JSON.stringify({ title: shortTitle, content: trimmed })}`
+    `Tóm tắt README/dự án bằng tiếng Việt trong tối đa 3 câu. Sau phần tóm tắt, viết tối đa 3 dòng điểm nổi bật, mỗi dòng bắt đầu bằng "- ". Chỉ trả bản tóm tắt và các dòng điểm nổi bật, dựa trên dữ liệu sau:\n\n${JSON.stringify({ title: shortTitle, content: trimmed })}`
   );
 
   if (aiText) {
@@ -124,7 +147,7 @@ aiRouter.post("/assist-doc", async (req, res) => {
 
   const shortTitle = title.slice(0, 200);
   const aiText = await callGemini(
-    `Tạo dàn ý bài viết kỹ thuật bằng Markdown tiếng Việt, gồm Giới thiệu, Kiến trúc / Cách làm, Ví dụ minh họa và Kết luận.\n\n${JSON.stringify({ title: shortTitle, body: body.slice(0, 1000) })}`
+    `Tạo dàn ý bài viết kỹ thuật bằng Markdown tiếng Việt. Viết bốn mục cấp hai: Giới thiệu, Kiến trúc / Cách làm, Ví dụ minh họa và Kết luận. Mỗi mục có tối đa 3 ý ngắn. Trả trực tiếp nội dung Markdown để chèn vào trình soạn thảo, không bọc trong khối mã.\n\n${JSON.stringify({ title: shortTitle, body: body.slice(0, 1000) })}`
   );
   if (aiText) {
     res.json({ markdown: aiText, source: "gemini" });
