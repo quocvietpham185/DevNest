@@ -102,7 +102,7 @@
 - [ ] Job board cho tin tuyển dụng
 - [ ] Public API cho bên thứ ba
 - [ ] Cross-post sang Twitter/X, LinkedIn
-- [ ] Notification real-time đầy đủ qua Supabase Realtime
+- [x] Thông báo trong app khi nội dung có bình luận, câu hỏi có câu trả lời hoặc khi có người theo dõi, cập nhật qua Supabase Realtime
 - [ ] RSS feed cho blog cá nhân và theo tag
 - [ ] Analytics cho tác giả (views, read time)
 - [ ] Weekly digest email
