@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import { once } from "node:events";
 import { after, before, test, type TestContext } from "node:test";
 import { app } from "../src/app.js";
+import { resetAiRateLimits } from "../src/routes/ai.js";
 
 const localFetch = globalThis.fetch;
 let server: ReturnType<typeof app.listen>;
@@ -190,4 +191,20 @@ test("sitemap excludes draft content items and renders valid XML", async (t) => 
   const contentQuery = seenUrls.find((u) => u.includes("/rest/v1/content_items"));
   assert.ok(contentQuery, "expected a Supabase query for content_items");
   assert.equal(new URL(contentQuery).searchParams.get("is_draft"), "eq.false");
+});
+
+test("AI routes enforce per-IP rate limiting", async (t) => {
+  resetAiRateLimits();
+  t.after(() => resetAiRateLimits());
+  useEnvironment(t, "AI_RATE_LIMIT_MAX", "2");
+  useEnvironment(t, "GEMINI_API_KEY");
+
+  for (let i = 0; i < 2; i += 1) {
+    const ok = await post("/api/ai/suggest-tags", { title: "React TypeScript" });
+    assert.equal(ok.status, 200);
+  }
+
+  const limited = await post("/api/ai/suggest-tags", { title: "React TypeScript" });
+  assert.equal(limited.status, 429);
+  assert.equal(typeof (await limited.json()).error, "string");
 });

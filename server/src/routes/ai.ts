@@ -1,7 +1,38 @@
-import { Router } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 
 export const aiRouter = Router();
 const DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
+
+const AI_WINDOW_MS = 60_000;
+const aiRateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+export function resetAiRateLimits() {
+  aiRateBuckets.clear();
+}
+
+function aiRateLimiter(req: Request, res: Response, next: NextFunction) {
+  const maxRequests = Number(process.env.AI_RATE_LIMIT_MAX) || 30;
+  const key = req.ip || req.socket.remoteAddress || "unknown";
+  const now = Date.now();
+  const bucket = aiRateBuckets.get(key);
+
+  if (!bucket || now >= bucket.resetAt) {
+    aiRateBuckets.set(key, { count: 1, resetAt: now + AI_WINDOW_MS });
+    next();
+    return;
+  }
+
+  if (bucket.count >= maxRequests) {
+    res.setHeader("Retry-After", String(Math.ceil((bucket.resetAt - now) / 1000)));
+    res.status(429).json({ error: "Quá nhiều yêu cầu AI. Vui lòng thử lại sau ít phút." });
+    return;
+  }
+
+  bucket.count += 1;
+  next();
+}
+
+aiRouter.use(aiRateLimiter);
 
 const KNOWN_TECH_TAGS = [
   "react", "typescript", "javascript", "nodejs", "python", "nextjs",
