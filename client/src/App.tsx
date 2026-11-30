@@ -5,6 +5,7 @@ import { TagOnboardingModal } from "./components/TagOnboardingModal";
 import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
 import { NewProject } from "./pages/NewProject";
+import { Collaborations } from "./pages/Collaborations";
 import { ProjectDetail } from "./pages/ProjectDetail";
 import { QuestionList } from "./pages/QuestionList";
 import { NewQuestion } from "./pages/NewQuestion";
@@ -43,6 +44,7 @@ export function App() {
             <Route path="/blog/new" element={<NewPost />} />
             <Route path="/blog/:id" element={<PostDetail />} />
             <Route path="/projects/new" element={<NewProject />} />
+            <Route path="/collaborations" element={<Collaborations />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/questions" element={<QuestionList />} />
             <Route path="/questions/new" element={<NewQuestion />} />
