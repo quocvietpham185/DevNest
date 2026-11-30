@@ -5,10 +5,24 @@ import {
   fetchUserPinnedRepos,
   fetchUserProfile,
   fetchRepoMetadata,
+  parseOwnerAndName,
 } from "../lib/github.js";
 import { supabaseServer } from "../lib/supabase.js";
+import { requireUser, type AuthedRequest } from "../lib/auth.js";
 
 export const githubRouter = Router();
+
+/** Escape LIKE wildcards so an owner/name like "my_repo" only matches itself. */
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+function isValidSignature(rawBody: Buffer, signature: string, secret: string) {
+  const expected = Buffer.from("sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex"));
+  const received = Buffer.from(signature);
+  // timingSafeEqual throws on length mismatch, so check that first.
+  return received.length === expected.length && crypto.timingSafeEqual(received, expected);
+}
 
 /**
  * Phase 2: GET /api/github/profile/:username
@@ -29,11 +43,14 @@ githubRouter.get("/profile/:username", async (req, res) => {
  * Phase 2: POST /api/github/sync-profile
  * Synchronizes GitHub profile data into public.profiles for a given user.
  */
-githubRouter.post("/sync-profile", async (req, res) => {
+githubRouter.post("/sync-profile", requireUser, async (req: AuthedRequest, res) => {
   const { userId, githubUsername } = req.body ?? {};
 
   if (!userId || !githubUsername) {
     return res.status(400).json({ error: "userId and githubUsername are required" });
+  }
+  if (userId !== req.userId) {
+    return res.status(403).json({ error: "You can only sync your own profile" });
   }
 
   try {
@@ -126,12 +143,13 @@ githubRouter.post("/webhook", async (req, res) => {
   const event = req.headers["x-github-event"] as string | undefined;
   const secret = process.env.GITHUB_WEBHOOK_SECRET;
 
-  if (secret && signature) {
-    const hmac = crypto.createHmac("sha256", secret);
-    const digest = "sha256=" + hmac.update(JSON.stringify(req.body)).digest("hex");
-    if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(digest))) {
-      return res.status(401).json({ error: "Invalid webhook signature" });
-    }
+  // Fail closed: without a configured secret we cannot tell GitHub from anyone else.
+  if (!secret) {
+    return res.status(503).json({ error: "Webhook is not configured (GITHUB_WEBHOOK_SECRET missing)" });
+  }
+  const rawBody = (req as typeof req & { rawBody?: Buffer }).rawBody;
+  if (!signature || !rawBody || !isValidSignature(rawBody, signature, secret)) {
+    return res.status(401).json({ error: "Invalid webhook signature" });
   }
 
   console.log(`[GitHub Webhook] Received event "${event}"`);
@@ -155,7 +173,8 @@ githubRouter.post("/webhook", async (req, res) => {
             primary_language: metadata.primaryLanguage,
             last_synced_at: new Date().toISOString(),
           })
-          .ilike("github_url", `%${repoFullName}%`);
+          .ilike("owner", escapeLike(parseOwnerAndName(repoFullName)[0]))
+          .ilike("name", escapeLike(parseOwnerAndName(repoFullName)[1]));
         console.log(`[GitHub Webhook] Successfully updated ${repoFullName}`);
       } catch (err) {
         console.warn(`[GitHub Webhook] Failed to update ${repoFullName}:`, err);

@@ -61,7 +61,8 @@ export function RepoDetail() {
             ? {
                 ...prev,
                 stars: res.metadata.stars,
-                excerpt: res.metadata.description,
+                excerpt: res.metadata.description ?? prev.note,
+                description: res.metadata.description,
                 language: res.metadata.primaryLanguage,
               }
             : null
@@ -112,14 +113,14 @@ export function RepoDetail() {
         </div>
       </header>
 
-      {item.excerpt && <p className="text-[15px] text-zinc-600 dark:text-zinc-400">{item.excerpt}</p>}
+      {item.description && <p className="text-[15px] text-zinc-600 dark:text-zinc-400">{item.description}</p>}
 
-      {item.bodyMarkdown && (
+      {item.note && (
         <div className="rounded-2xl border border-accent-100 bg-accent-50 p-4 text-[15px] text-zinc-700 dark:border-accent-700/30 dark:bg-accent-700/10 dark:text-zinc-200">
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-accent-600 dark:text-accent-400">
             Vì sao repo này đáng chú ý
           </p>
-          {item.bodyMarkdown}
+          {item.note}
         </div>
       )}
 
