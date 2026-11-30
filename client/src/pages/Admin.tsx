@@ -215,32 +215,61 @@ const PAGE_SIZE = 20;
 
 function ContentList() {
   const [kind, setKind] = useState<ContentKind | undefined>(undefined);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        {([undefined, "post", "project", "question", "repo"] as const).map((filter) => (
+          <button
+            key={filter ?? "all"}
+            onClick={() => setKind(filter)}
+            className={`rounded-full px-3 py-1 text-xs font-medium ${
+              kind === filter ? "bg-accent-500 text-white" : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
+            }`}
+          >
+            {filter ? KIND_LABEL[filter] : "Tất cả"}
+          </button>
+        ))}
+      </div>
+      <ContentListResults key={kind} kind={kind} />
+    </div>
+  );
+}
+
+function ContentListResults({ kind }: { kind?: ContentKind }) {
   const [items, setItems] = useState<FeedItem[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const loadPage = useCallback(
-    async (offset: number, replace: boolean) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const page = await fetchFeed({ kind, limit: PAGE_SIZE, offset });
-        setItems((prev) => (replace ? page : [...prev, ...page]));
-        setHasMore(page.length === PAGE_SIZE);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Không tải được nội dung");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [kind],
-  );
-
   useEffect(() => {
-    loadPage(0, true);
-  }, [loadPage]);
+    let active = true;
+    fetchFeed({ kind, limit: PAGE_SIZE, offset: 0 })
+      .then((page) => {
+        if (!active) return;
+        setItems(page);
+        setHasMore(page.length === PAGE_SIZE);
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : "Không tải được nội dung");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [kind]);
+
+  async function loadMore() {
+    setLoading(true);
+    setError(null);
+    try {
+      const page = await fetchFeed({ kind, limit: PAGE_SIZE, offset: items.length });
+      setItems((previous) => [...previous, ...page]);
+      setHasMore(page.length === PAGE_SIZE);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không tải được nội dung");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function remove(item: FeedItem) {
     if (!window.confirm(`Xóa "${item.title}"? Hành động này không thể hoàn tác.`)) return;
@@ -256,21 +285,7 @@ function ContentList() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
-        {[undefined, "post", "project", "question", "repo"].map((k) => (
-          <button
-            key={k ?? "all"}
-            onClick={() => setKind(k as ContentKind | undefined)}
-            className={`rounded-full px-3 py-1 text-xs font-medium ${
-              kind === k ? "bg-accent-500 text-white" : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
-            }`}
-          >
-            {k ? KIND_LABEL[k as ContentKind] : "Tất cả"}
-          </button>
-        ))}
-      </div>
-
+    <>
       {error && <ErrorState message={error} />}
       {items.length === 0 && !loading && !error ? (
         <EmptyState title="Chưa có nội dung nào" />
@@ -297,11 +312,11 @@ function ContentList() {
       )}
       {loading && <p className="text-sm text-zinc-500">Đang tải...</p>}
       {hasMore && !loading && (
-        <button onClick={() => loadPage(items.length, false)} className={`${smallBtn} self-center`}>
+        <button onClick={loadMore} className={`${smallBtn} self-center`}>
           Tải thêm
         </button>
       )}
-    </div>
+    </>
   );
 }
 

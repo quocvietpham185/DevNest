@@ -23,6 +23,10 @@ const POPULAR_TAGS = [
 
 export function TagOnboardingModal() {
   const { session } = useSession();
+  return session ? <UserTagOnboarding key={session.user.id} userId={session.user.id} /> : null;
+}
+
+function UserTagOnboarding({ userId }: { userId: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [customTag, setCustomTag] = useState("");
@@ -31,12 +35,7 @@ export function TagOnboardingModal() {
 
   // Check if onboarding needs to be shown for user
   useEffect(() => {
-    if (!session) {
-      setIsOpen(false);
-      return;
-    }
-
-    const userId = session.user.id;
+    let active = true;
     const onboardedKey = `devnest_onboarded_${userId}`;
     const alreadyOnboarded = localStorage.getItem(onboardedKey);
 
@@ -44,6 +43,7 @@ export function TagOnboardingModal() {
       // Check if user already has followed tags
       fetchUserFollowedTags(userId)
         .then((tags) => {
+          if (!active) return;
           if (tags.length === 0) {
             setIsOpen(true);
           } else {
@@ -58,17 +58,21 @@ export function TagOnboardingModal() {
     const handleOpen = () => {
       fetchUserFollowedTags(userId)
         .then((tags) => {
+          if (!active) return;
           setSelectedTags(tags);
           setIsOpen(true);
         })
-        .catch(() => setIsOpen(true));
+        .catch(() => { if (active) setIsOpen(true); });
     };
 
     window.addEventListener("devnest:open-onboarding", handleOpen);
-    return () => window.removeEventListener("devnest:open-onboarding", handleOpen);
-  }, [session]);
+    return () => {
+      active = false;
+      window.removeEventListener("devnest:open-onboarding", handleOpen);
+    };
+  }, [userId]);
 
-  if (!isOpen || !session) return null;
+  if (!isOpen) return null;
 
   function toggleTag(tag: string) {
     const cleanTag = tag.toLowerCase().trim();
@@ -102,7 +106,6 @@ export function TagOnboardingModal() {
   }
 
   async function handleSave() {
-    if (!session) return;
     if (selectedTags.length < 3) {
       setError("Vui lòng chọn tối thiểu 3 chủ đề (tối đa 5) để có trải nghiệm tốt nhất.");
       return;
@@ -111,8 +114,8 @@ export function TagOnboardingModal() {
     setSaving(true);
     setError(null);
     try {
-      await saveUserFollowedTags(session.user.id, selectedTags);
-      localStorage.setItem(`devnest_onboarded_${session.user.id}`, "true");
+      await saveUserFollowedTags(userId, selectedTags);
+      localStorage.setItem(`devnest_onboarded_${userId}`, "true");
       setIsOpen(false);
       // Optional reload or trigger feed refresh
       window.location.reload();
@@ -123,9 +126,7 @@ export function TagOnboardingModal() {
   }
 
   function handleDismiss() {
-    if (session) {
-      localStorage.setItem(`devnest_onboarded_${session.user.id}`, "dismissed");
-    }
+    localStorage.setItem(`devnest_onboarded_${userId}`, "dismissed");
     setIsOpen(false);
   }
 
