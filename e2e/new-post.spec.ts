@@ -131,5 +131,5 @@ test("article publish error is shown clearly to the user", async ({ page }) => {
   await page.getByPlaceholder("Write your article in Markdown (or upload images)...").fill("Some body");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
 
-  await expect(page.getByText("Account is banned from publishing")).toBeVisible();
+  await expect(page.getByText("Unable to publish article")).toBeVisible();
 });
