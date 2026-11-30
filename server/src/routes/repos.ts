@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { fetchRepoMetadata, fetchRepoReadme } from "../lib/github.js";
 import { supabaseServer } from "../lib/supabase.js";
+import { requireUser } from "../lib/auth.js";
 
 export const reposRouter = Router();
 
@@ -50,7 +51,7 @@ reposRouter.get("/readme", async (req, res) => {
  * Phase 2: POST /api/repos/:id/refresh
  * Refresh repo metadata in Postgres from GitHub API.
  */
-reposRouter.post("/:id/refresh", async (req, res) => {
+reposRouter.post("/:id/refresh", requireUser, async (req, res) => {
   const { id } = req.params;
 
   try {
@@ -66,7 +67,7 @@ reposRouter.post("/:id/refresh", async (req, res) => {
 
     const metadata = await fetchRepoMetadata(repo.github_url);
 
-    const { error: updateError } = await supabaseServer
+    const { data: updated, error: updateError } = await supabaseServer
       .from("repos")
       .update({
         stars: metadata.stars,
@@ -75,11 +76,16 @@ reposRouter.post("/:id/refresh", async (req, res) => {
         metadata_fetched_at: new Date().toISOString(),
         last_synced_at: new Date().toISOString(),
       })
-      .eq("id", id);
+      .eq("id", id)
+      .select("id");
 
     if (updateError) {
       console.error("Failed to update repo in DB:", updateError);
       return res.status(500).json({ error: "Database update failed", details: updateError.message });
+    }
+    // RLS silently filters an update to zero rows instead of erroring.
+    if (!updated?.length) {
+      return res.status(500).json({ error: "Database update affected no rows (is SUPABASE_SERVICE_ROLE_KEY set?)" });
     }
 
     res.json({ success: true, metadata });

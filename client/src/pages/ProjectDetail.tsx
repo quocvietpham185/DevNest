@@ -55,7 +55,7 @@ export function ProjectDetail() {
         <div className="mt-3"><ContentOwnerActions item={item} editPath={`/project/${item.id}/edit`} afterDelete="/" /></div>
       </header>
 
-      <p className="whitespace-pre-wrap text-[15px] text-zinc-700 dark:text-zinc-300">{item.excerpt}</p>
+      <p className="whitespace-pre-wrap text-[15px] text-zinc-700 dark:text-zinc-300">{item.description}</p>
 
       <div className="flex flex-wrap gap-2">
         {item.githubUrl && (
