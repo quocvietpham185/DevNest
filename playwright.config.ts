@@ -16,7 +16,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "npm run build -w client && npm run preview -w client -- --host 127.0.0.1 --port 4178 --strictPort",
+      command: "npm run build -w client -- --outDir .playwright-dist && npm run preview -w client -- --outDir .playwright-dist --host 127.0.0.1 --port 4178 --strictPort",
       url: clientURL,
       timeout: 90_000,
       env: {
