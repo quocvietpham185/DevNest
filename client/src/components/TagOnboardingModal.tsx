@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useSession } from "../hooks/useSession";
 import { fetchUserFollowedTags, saveUserFollowedTags } from "../lib/social";
 
@@ -27,6 +28,7 @@ export function TagOnboardingModal() {
 }
 
 function UserTagOnboarding({ userId }: { userId: string }) {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [customTag, setCustomTag] = useState("");
@@ -80,7 +82,7 @@ function UserTagOnboarding({ userId }: { userId: string }) {
       setSelectedTags((prev) => prev.filter((t) => t !== cleanTag));
     } else {
       if (selectedTags.length >= 5) {
-        setError("Bạn chỉ có thể chọn tối đa 5 chủ đề quan tâm.");
+        setError(t("onboarding.maxError"));
         return;
       }
       setError(null);
@@ -107,7 +109,7 @@ function UserTagOnboarding({ userId }: { userId: string }) {
 
   async function handleSave() {
     if (selectedTags.length < 3) {
-      setError("Vui lòng chọn tối thiểu 3 chủ đề (tối đa 5) để có trải nghiệm tốt nhất.");
+      setError(t("onboarding.minError"));
       return;
     }
 
@@ -120,7 +122,7 @@ function UserTagOnboarding({ userId }: { userId: string }) {
       setSaving(false);
       setIsOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không lưu được chủ đề");
+      setError(err instanceof Error ? err.message : t("onboarding.saveError"));
       setSaving(false);
     }
   }
@@ -131,27 +133,30 @@ function UserTagOnboarding({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-3xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
+    <div className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-[#111111]/45 p-4 backdrop-blur-xs">
+      <div
+        className="animate-modal-in w-full max-w-lg rounded-[12px] border border-[#EAEAEA] bg-white p-6 dark:border-[#2A2A28] dark:bg-[#191918] sm:p-8"
+        style={{ boxShadow: "0 8px 30px rgba(0,0,0,0.08)" }}
+      >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-accent-50 px-3 py-1 text-xs font-semibold text-accent-700 dark:bg-accent-950/60 dark:text-accent-300">
-              <span>👋 Chào mừng bạn!</span>
+            <div className="inline-flex items-center rounded-full bg-[#EDF3EC] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#346538] dark:bg-[#1E2B1F] dark:text-[#A3CFA7]">
+              {t("onboarding.badge")}
             </div>
-            <h2 className="mt-2 text-xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
-              Chọn chủ đề bạn quan tâm
+            <h2 className="font-editorial mt-2.5 text-2xl font-medium text-[#111111] dark:text-[#F5F4F0]">
+              {t("onboarding.title")}
             </h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              Chọn 3–5 chủ đề công nghệ yêu thích để DevNest tối ưu hóa bảng tin bài viết &amp; câu hỏi dành riêng cho bạn.
+            <p className="mt-1.5 text-sm text-[#787774] dark:text-[#9B9A97]">
+              {t("onboarding.subtitle")}
             </p>
           </div>
           <button
             onClick={handleDismiss}
-            className="rounded-full p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-            title="Đóng"
+            className="rounded-[6px] p-1.5 text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111] dark:hover:bg-[#242422] dark:hover:text-[#F5F4F0]"
+            title={t("onboarding.close")}
           >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
@@ -164,10 +169,10 @@ function UserTagOnboarding({ userId }: { userId: string }) {
                 key={tag}
                 type="button"
                 onClick={() => toggleTag(tag)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                className={`rounded-full px-3 py-1 font-mono text-xs font-medium transition-all duration-150 active:scale-[0.97] ${
                   isSelected
-                    ? "bg-accent-500 text-white shadow-sm ring-2 ring-accent-400 ring-offset-1 dark:ring-offset-zinc-900"
-                    : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-800/60 dark:text-zinc-300 dark:hover:border-zinc-700"
+                    ? "bg-[#111111] text-white dark:bg-[#F5F4F0] dark:text-[#111111]"
+                    : "border border-[#EAEAEA] bg-[#F7F6F3] text-[#2F3437] hover:border-[#D6D5D0] dark:border-[#2A2A28] dark:bg-[#232321] dark:text-[#D5D4D0]"
                 }`}
               >
                 #{tag}
@@ -176,20 +181,16 @@ function UserTagOnboarding({ userId }: { userId: string }) {
           })}
         </div>
 
-        {/* Custom tag input */}
-        <form onSubmit={handleAddCustomTag} className="mt-4 flex gap-2">
+        <form onSubmit={handleAddCustomTag} className="mt-5 flex gap-2">
           <input
             type="text"
             value={customTag}
             onChange={(e) => setCustomTag(e.target.value)}
-            placeholder="Thêm tag khác (vd: flutter, vuejs)..."
-            className="flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-1.5 text-xs outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+            placeholder={t("onboarding.customPlaceholder")}
+            className="flex-1 rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] px-3 py-1.5 text-xs text-[#111111] outline-none transition-colors focus:border-[#111111] dark:border-[#2A2A28] dark:bg-[#111110] dark:text-[#F5F4F0] dark:focus:border-[#9B9A97]"
           />
-          <button
-            type="submit"
-            className="rounded-xl border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            + Thêm
+          <button type="submit" className="btn-secondary px-3 py-1.5 text-xs">
+            {t("onboarding.addTag")}
           </button>
         </form>
 
@@ -197,30 +198,31 @@ function UserTagOnboarding({ userId }: { userId: string }) {
           <span
             className={
               selectedTags.length >= 3 && selectedTags.length <= 5
-                ? "font-medium text-accent-600 dark:text-accent-400"
-                : "text-zinc-500 dark:text-zinc-400"
+                ? "font-medium text-[#346538] dark:text-[#A3CFA7]"
+                : "text-[#787774] dark:text-[#9B9A97]"
             }
           >
-            Đã chọn: <span className="font-semibold">{selectedTags.length}</span> / 5 (tối thiểu 3)
+            {t("onboarding.selectedCount")} <span className="font-mono font-semibold">{selectedTags.length}</span>{" "}
+            {t("onboarding.selectedRange")}
           </span>
-          {error && <span className="text-red-500 dark:text-red-400">{error}</span>}
+          {error && <span className="text-[#9F2F2D] dark:text-[#F5B5B7]">{error}</span>}
         </div>
 
-        <div className="mt-6 flex items-center justify-end gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+        <div className="mt-6 flex items-center justify-end gap-2.5 border-t border-[#EAEAEA] pt-4 dark:border-[#2A2A28]">
           <button
             type="button"
             onClick={handleDismiss}
-            className="rounded-full px-4 py-2 text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
+            className="rounded-[6px] px-3.5 py-2 text-xs font-medium text-[#787774] transition-colors hover:text-[#111111] dark:text-[#9B9A97] dark:hover:text-[#F5F4F0]"
           >
-            Để sau
+            {t("onboarding.later")}
           </button>
           <button
             type="button"
             onClick={handleSave}
             disabled={saving || selectedTags.length < 3}
-            className="rounded-full bg-accent-500 px-5 py-2 text-xs font-medium text-white shadow-sm hover:bg-accent-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary px-4 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-45"
           >
-            {saving ? "Đang lưu..." : "Xác nhận & Bắt đầu"}
+            {saving ? t("onboarding.saving") : t("onboarding.confirm")}
           </button>
         </div>
       </div>

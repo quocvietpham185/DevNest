@@ -1,35 +1,47 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { fetchFeed, type FeedItem } from "../lib/content";
 import { ContentCard } from "../components/ContentCard";
 import { EmptyState, ErrorState } from "../components/EmptyState";
 import { HelpQueue } from "../components/HelpQueue";
+import { IconPlus } from "../components/Icons";
 
 export function QuestionList() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const needsHelp = params.get("view") === "help";
   const viewClass = (active: boolean) =>
-    `rounded-full px-4 py-2 text-sm font-medium ${active
-      ? "bg-accent-600 text-white"
-      : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"}`;
+    `rounded-[6px] px-3.5 py-1.5 text-xs font-medium transition-all duration-150 active:scale-[0.98] ${
+      active
+        ? "bg-[#111111] text-white dark:bg-[#F5F4F0] dark:text-[#111111]"
+        : "border border-[#EAEAEA] bg-white text-[#787774] hover:border-[#D6D5D0] hover:text-[#111111] dark:border-[#2A2A28] dark:bg-[#191918] dark:text-[#9B9A97] dark:hover:text-[#F5F4F0]"
+    }`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-zinc-950 dark:text-zinc-50">Hỏi đáp / Thảo luận</h1>
-        <Link
-          to="/questions/new"
-          className="rounded-full bg-accent-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-600"
-        >
-          Đặt câu hỏi
+    <div className="flex flex-col gap-6">
+      <header className="editorial-card flex flex-wrap items-end justify-between gap-4 p-6 sm:p-8">
+        <div>
+          <span className="inline-flex rounded-full bg-[#FBF3DB] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#956400] dark:bg-[#2F2815] dark:text-[#E5C267]">
+            {t("questions.badge")}
+          </span>
+          <h1 className="font-editorial mt-2.5 text-3xl font-medium text-[#111111] dark:text-[#F5F4F0] sm:text-4xl">
+            {t("questions.title")}
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-[#787774] dark:text-[#9B9A97]">{t("questions.subtitle")}</p>
+        </div>
+        <Link to="/questions/new" className="btn-primary px-4 py-2 text-xs">
+          <IconPlus className="h-3.5 w-3.5" />
+          <span>{t("questions.askButton")}</span>
         </Link>
       </header>
-      <nav aria-label="Danh sách hỏi đáp" className="flex flex-wrap gap-2">
+
+      <nav aria-label={t("questions.navAria")} className="flex flex-wrap gap-2">
         <Link to="/questions" aria-current={needsHelp ? undefined : "page"} className={viewClass(!needsHelp)}>
-          Tất cả
+          {t("questions.tabAll")}
         </Link>
         <Link to="/questions?view=help" aria-current={needsHelp ? "page" : undefined} className={viewClass(needsHelp)}>
-          Cần trợ giúp
+          {t("questions.tabHelp")}
         </Link>
       </nav>
       {needsHelp ? <HelpQueue /> : <AllQuestions />}
@@ -38,6 +50,7 @@ export function QuestionList() {
 }
 
 function AllQuestions() {
+  const { t } = useTranslation();
   const [sort, setSort] = useState<"newest" | "answers">("newest");
   const [items, setItems] = useState<FeedItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,9 +59,9 @@ function AllQuestions() {
   useEffect(() => {
     fetchFeed({ kind: "question" })
       .then(setItems)
-      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được câu hỏi"))
+      .catch((err) => setError(err instanceof Error ? err.message : t("questions.loadError")))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   const sortedItems = useMemo(
     () =>
@@ -60,33 +73,48 @@ function AllQuestions() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex gap-2 text-sm">
+      <div className="flex items-center gap-4 border-b border-[#EAEAEA] pb-3 text-xs dark:border-[#2A2A28]">
         <button
           type="button"
           onClick={() => setSort("newest")}
-          className={sort === "newest" ? "font-medium text-accent-600" : "text-zinc-500"}
+          className={`transition-colors ${
+            sort === "newest"
+              ? "font-semibold text-[#111111] underline decoration-2 underline-offset-8 dark:text-[#F5F4F0]"
+              : "text-[#787774] hover:text-[#111111] dark:text-[#9B9A97] dark:hover:text-[#F5F4F0]"
+          }`}
         >
-          Mới nhất
+          {t("questions.sortNewest")}
         </button>
         <button
           type="button"
           onClick={() => setSort("answers")}
-          className={sort === "answers" ? "font-medium text-accent-600" : "text-zinc-500"}
+          className={`transition-colors ${
+            sort === "answers"
+              ? "font-semibold text-[#111111] underline decoration-2 underline-offset-8 dark:text-[#F5F4F0]"
+              : "text-[#787774] hover:text-[#111111] dark:text-[#9B9A97] dark:hover:text-[#F5F4F0]"
+          }`}
         >
-          Nhiều câu trả lời
+          {t("questions.sortAnswers")}
         </button>
       </div>
 
       {loading ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">Đang tải...</p>
+        <div className="flex flex-col gap-4">
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="editorial-card p-6">
+              <div className="skeleton-shimmer h-4 w-20 rounded-full bg-[#EAEAEA] dark:bg-[#232321]" />
+              <div className="skeleton-shimmer mt-3 h-5 w-2/3 rounded-[4px] bg-[#EAEAEA] dark:bg-[#232321]" />
+            </div>
+          ))}
+        </div>
       ) : error ? (
         <ErrorState message={error} />
       ) : items.length === 0 ? (
-        <EmptyState title="Chưa có câu hỏi nào" hint="Đặt câu hỏi đầu tiên cho cộng đồng!" />
+        <EmptyState title={t("questions.emptyTitle")} hint={t("questions.emptyHint")} />
       ) : (
         <ul className="flex flex-col gap-4">
-          {sortedItems.map((item) => (
-            <ContentCard key={item.id} item={item} />
+          {sortedItems.map((item, idx) => (
+            <ContentCard key={item.id} item={item} index={idx} />
           ))}
         </ul>
       )}

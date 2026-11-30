@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { fetchAcceptedAnswerCount, fetchProfileByUsername, type Profile as ProfileType } from "../lib/profile";
 import { fetchFeed, type FeedItem } from "../lib/content";
 import { fetchBookmarkedItems, fetchFollowerCount } from "../lib/social";
@@ -13,15 +14,26 @@ import {
 import { ContentCard } from "../components/ContentCard";
 import { EmptyState, ErrorState } from "../components/EmptyState";
 import { FollowUserButton } from "../components/FollowUserButton";
+import {
+  IconArrowUpRight,
+  IconBolt,
+  IconBuilding,
+  IconGitBranch,
+  IconGithub,
+  IconMapPin,
+  IconRefresh,
+  IconStar,
+  IconUsers,
+} from "../components/Icons";
 import { useSession } from "../hooks/useSession";
 import { setPageMetadata } from "../lib/seo";
 
 type Tab = "posts" | "bookmarks" | "pinned" | "activity";
 
 const QA_BADGES = [
-  { minimum: 25, label: "Chuyên gia Q&A" },
-  { minimum: 5, label: "Cộng tác viên Q&A" },
-  { minimum: 1, label: "Người hỗ trợ Q&A" },
+  { minimum: 25, key: "expert" as const },
+  { minimum: 5, key: "contributor" as const },
+  { minimum: 1, key: "helper" as const },
 ];
 
 export function Profile() {
@@ -30,6 +42,8 @@ export function Profile() {
 }
 
 function ProfilePage({ username }: { username?: string }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith("vi") ? "vi-VN" : "en-US";
   const { session } = useSession();
   const [profile, setProfile] = useState<ProfileType | null>(null);
   const [items, setItems] = useState<FeedItem[]>([]);
@@ -113,42 +127,49 @@ function ProfilePage({ username }: { username?: string }) {
         );
         if (res.pinned) setPinnedRepos(res.pinned);
         if (res.activity) setActivity(res.activity);
-        setSyncMsg("Đã đồng bộ thành công từ GitHub!");
+        setSyncMsg(t("profile.syncSuccess"));
       }
     } catch (err) {
-      setSyncMsg(err instanceof Error ? err.message : "Lỗi khi đồng bộ GitHub");
+      setSyncMsg(err instanceof Error ? err.message : t("profile.syncError"));
     } finally {
       setSyncing(false);
     }
   }
 
-  if (loading) return <p className="text-sm text-zinc-500 dark:text-zinc-400">Đang tải...</p>;
+  if (loading) return <p className="text-sm text-[#787774] dark:text-[#9B9A97]">{t("actions.loading")}</p>;
   if (error) return <ErrorState message={error} />;
-  if (!profile) return <EmptyState title="Không tìm thấy user này" />;
+  if (!profile) return <EmptyState title={t("profile.notFound")} />;
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+      <header className="editorial-card flex flex-col gap-5 p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             {profile.avatarUrl ? (
-              <img src={profile.avatarUrl} alt={profile.username} className="h-16 w-16 rounded-full object-cover" />
+              <img
+                src={profile.avatarUrl}
+                alt={profile.username}
+                className="h-16 w-16 rounded-[10px] border border-[#EAEAEA] object-cover dark:border-[#2A2A28]"
+              />
             ) : (
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-100 text-lg font-semibold text-accent-700 dark:bg-accent-700/30 dark:text-accent-400">
+              <div className="flex h-16 w-16 items-center justify-center rounded-[10px] border border-[#EAEAEA] bg-[#F7F6F3] font-mono text-lg font-semibold text-[#111111] dark:border-[#2A2A28] dark:bg-[#232321] dark:text-[#F5F4F0]">
                 {profile.username[0]?.toUpperCase()}
               </div>
             )}
             <div>
-              <h1 className="text-xl font-semibold text-zinc-950 dark:text-zinc-50">@{profile.username}</h1>
+              <h1 className="font-editorial text-2xl font-medium text-[#111111] dark:text-[#F5F4F0]">
+                @{profile.username}
+              </h1>
               {profile.githubUsername && (
                 <a
                   href={`https://github.com/${profile.githubUsername}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-accent-600 hover:underline dark:text-accent-400"
+                  className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#346538] hover:underline dark:text-[#A3CFA7]"
                 >
-                  <span>🐙 github.com/{profile.githubUsername}</span>
-                  <span>↗</span>
+                  <IconGithub className="h-3.5 w-3.5" />
+                  <span>github.com/{profile.githubUsername}</span>
+                  <IconArrowUpRight className="h-3 w-3" />
                 </a>
               )}
             </div>
@@ -160,18 +181,16 @@ function ProfilePage({ username }: { username?: string }) {
                 type="button"
                 onClick={handleSync}
                 disabled={syncing}
-                className="rounded-full border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-50"
               >
-                {syncing ? "Đang sync..." : "🔄 Đồng bộ GitHub"}
+                <IconRefresh className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
+                <span>{syncing ? t("profile.syncing") : t("profile.syncGithub")}</span>
               </button>
             )}
 
             {isOwnProfile ? (
-              <Link
-                to="/settings/profile"
-                className="rounded-full border border-zinc-300 px-4 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900"
-              >
-                Chỉnh sửa
+              <Link to="/settings/profile" className="btn-secondary px-3.5 py-1.5 text-xs">
+                {t("profile.editProfile")}
               </Link>
             ) : (
               <FollowUserButton profileId={profile.id} />
@@ -179,54 +198,76 @@ function ProfilePage({ username }: { username?: string }) {
           </div>
         </div>
 
-        {syncMsg && <p className="text-xs text-accent-600 dark:text-accent-400">{syncMsg}</p>}
+        {syncMsg && <p className="text-xs text-[#346538] dark:text-[#A3CFA7]">{syncMsg}</p>}
 
-        {profile.bio && <p className="text-sm text-zinc-600 dark:text-zinc-300">{profile.bio}</p>}
+        {profile.bio && <p className="max-w-2xl text-sm leading-relaxed text-[#2F3437] dark:text-[#D5D4D0]">{profile.bio}</p>}
 
         {qaBadge && acceptedAnswers !== null && (
-          <section aria-label="Đóng góp hỏi đáp" className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="rounded-full bg-accent-100 px-3 py-1 text-sm font-semibold text-accent-700 dark:bg-accent-700/25 dark:text-accent-400">
-              {qaBadge.label}
+          <section aria-label={t("profile.qaContribAria")} className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="rounded-full bg-[#EDF3EC] px-3 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#346538] dark:bg-[#1E2B1F] dark:text-[#A3CFA7]">
+              {t(`profile.qaBadges.${qaBadge.key}`)}
             </span>
-            <span className="text-sm text-zinc-600 dark:text-zinc-400">
-              {acceptedAnswers.toLocaleString("vi-VN")} câu trả lời được chấp nhận
+            <span className="font-mono text-xs text-[#787774] dark:text-[#9B9A97]">
+              {t("profile.acceptedAnswers", { count: acceptedAnswers })}
             </span>
           </section>
         )}
 
-        {/* Phase 2: GitHub Metadata Badges */}
-        <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400">
-          <span>👥 {followerCount} người theo dõi trên DevNest</span>
-          {profile.company && <span>🏢 {profile.company}</span>}
-          {profile.location && <span>📍 {profile.location}</span>}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#EAEAEA] pt-4 text-xs text-[#787774] dark:border-[#2A2A28] dark:text-[#9B9A97]">
+          <span className="inline-flex items-center gap-1.5">
+            <IconUsers className="h-3.5 w-3.5" />
+            <span>{t("profile.followersOnDevNest", { count: followerCount })}</span>
+          </span>
+          {profile.company && (
+            <span className="inline-flex items-center gap-1.5">
+              <IconBuilding className="h-3.5 w-3.5" />
+              <span>{profile.company}</span>
+            </span>
+          )}
+          {profile.location && (
+            <span className="inline-flex items-center gap-1.5">
+              <IconMapPin className="h-3.5 w-3.5" />
+              <span>{profile.location}</span>
+            </span>
+          )}
           {profile.followersCount !== undefined && profile.followersCount > 0 && (
-            <span>★ {profile.followersCount} followers GitHub</span>
+            <span className="inline-flex items-center gap-1.5 font-mono">
+              <IconStar className="h-3.5 w-3.5" />
+              <span>{t("profile.githubFollowers", { count: profile.followersCount })}</span>
+            </span>
           )}
           {profile.publicReposCount !== undefined && profile.publicReposCount > 0 && (
-            <span>📦 {profile.publicReposCount} repositories công khai</span>
+            <span className="inline-flex items-center gap-1.5 font-mono">
+              <IconGitBranch className="h-3.5 w-3.5" />
+              <span>{t("profile.publicRepos", { count: profile.publicReposCount })}</span>
+            </span>
           )}
         </div>
       </header>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1 rounded-full bg-zinc-100 p-1 dark:bg-zinc-900" style={{ width: "fit-content" }}>
+      <div className="flex flex-wrap gap-1 rounded-[8px] border border-[#EAEAEA] bg-white p-1 dark:border-[#2A2A28] dark:bg-[#191918]" style={{ width: "fit-content" }}>
         <button
           onClick={() => setTab("posts")}
-          className={`rounded-full px-4 py-1.5 text-sm font-medium ${
-            tab === "posts" ? "bg-white text-zinc-950 shadow-sm dark:bg-zinc-800 dark:text-zinc-50" : "text-zinc-500 dark:text-zinc-400"
+          className={`rounded-[6px] px-3.5 py-1.5 text-xs font-medium transition-colors ${
+            tab === "posts"
+              ? "bg-[#111111] text-white dark:bg-[#F5F4F0] dark:text-[#111111]"
+              : "text-[#787774] hover:text-[#111111] dark:text-[#9B9A97] dark:hover:text-[#F5F4F0]"
           }`}
         >
-          Bài đăng ({items.length})
+          {t("profile.tabPosts", { count: items.length })}
         </button>
 
         {isOwnProfile && (
           <button
             onClick={() => setTab("bookmarks")}
-            className={`rounded-full px-4 py-1.5 text-sm font-medium ${
-              tab === "bookmarks" ? "bg-white text-zinc-950 shadow-sm dark:bg-zinc-800 dark:text-zinc-50" : "text-zinc-500 dark:text-zinc-400"
+            className={`rounded-[6px] px-3.5 py-1.5 text-xs font-medium transition-colors ${
+              tab === "bookmarks"
+                ? "bg-[#111111] text-white dark:bg-[#F5F4F0] dark:text-[#111111]"
+                : "text-[#787774] hover:text-[#111111] dark:text-[#9B9A97] dark:hover:text-[#F5F4F0]"
             }`}
           >
-            Đã lưu
+            {t("profile.tabBookmarks")}
           </button>
         )}
 
@@ -234,19 +275,23 @@ function ProfilePage({ username }: { username?: string }) {
           <>
             <button
               onClick={() => setTab("pinned")}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${
-                tab === "pinned" ? "bg-white text-zinc-950 shadow-sm dark:bg-zinc-800 dark:text-zinc-50" : "text-zinc-500 dark:text-zinc-400"
+              className={`rounded-[6px] px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                tab === "pinned"
+                  ? "bg-[#111111] text-white dark:bg-[#F5F4F0] dark:text-[#111111]"
+                  : "text-[#787774] hover:text-[#111111] dark:text-[#9B9A97] dark:hover:text-[#F5F4F0]"
               }`}
             >
-              Pinned Repos ({pinnedRepos.length})
+              {t("profile.tabPinned", { count: pinnedRepos.length })}
             </button>
             <button
               onClick={() => setTab("activity")}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${
-                tab === "activity" ? "bg-white text-zinc-950 shadow-sm dark:bg-zinc-800 dark:text-zinc-50" : "text-zinc-500 dark:text-zinc-400"
+              className={`rounded-[6px] px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                tab === "activity"
+                  ? "bg-[#111111] text-white dark:bg-[#F5F4F0] dark:text-[#111111]"
+                  : "text-[#787774] hover:text-[#111111] dark:text-[#9B9A97] dark:hover:text-[#F5F4F0]"
               }`}
             >
-              GitHub Activity
+              {t("profile.tabActivity")}
             </button>
           </>
         )}
@@ -255,11 +300,11 @@ function ProfilePage({ username }: { username?: string }) {
       {/* Content based on tab */}
       {tab === "posts" && (
         items.length === 0 ? (
-          <EmptyState title="Chưa đăng nội dung nào" />
+          <EmptyState title={t("profile.emptyPosts")} />
         ) : (
           <ul className="flex flex-col gap-4">
-            {items.map((item) => (
-              <ContentCard key={item.id} item={item} />
+            {items.map((item, idx) => (
+              <ContentCard key={item.id} item={item} index={idx} />
             ))}
           </ul>
         )
@@ -267,11 +312,11 @@ function ProfilePage({ username }: { username?: string }) {
 
       {tab === "bookmarks" && (
         bookmarks.length === 0 ? (
-          <EmptyState title="Chưa lưu nội dung nào" />
+          <EmptyState title={t("profile.emptyBookmarks")} />
         ) : (
           <ul className="flex flex-col gap-4">
-            {bookmarks.map((item) => (
-              <ContentCard key={item.id} item={item} />
+            {bookmarks.map((item, idx) => (
+              <ContentCard key={item.id} item={item} index={idx} />
             ))}
           </ul>
         )
@@ -279,7 +324,7 @@ function ProfilePage({ username }: { username?: string }) {
 
       {tab === "pinned" && (
         pinnedRepos.length === 0 ? (
-          <EmptyState title="Chưa có repository nào được ghim" />
+          <EmptyState title={t("profile.emptyPinned")} />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {pinnedRepos.map((repo) => (
@@ -288,29 +333,32 @@ function ProfilePage({ username }: { username?: string }) {
                 href={repo.url}
                 target="_blank"
                 rel="noreferrer"
-                className="flex flex-col justify-between rounded-2xl border border-zinc-200 bg-white p-4 transition-colors hover:border-accent-500/50 dark:border-zinc-800 dark:bg-zinc-950"
+                className="editorial-card editorial-card-interactive flex flex-col justify-between p-5"
               >
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm font-semibold text-accent-700 dark:text-accent-400">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-sm font-semibold text-[#111111] dark:text-[#F5F4F0]">
                       {repo.name}
                     </span>
-                    <span className="text-xs text-zinc-400">↗</span>
+                    <IconArrowUpRight className="h-3.5 w-3.5 text-[#787774]" />
                   </div>
                   {repo.description && (
-                    <p className="mt-2 line-clamp-2 text-xs text-zinc-600 dark:text-zinc-400">
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#787774] dark:text-[#9B9A97]">
                       {repo.description}
                     </p>
                   )}
                 </div>
-                <div className="mt-4 flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+                <div className="mt-4 flex items-center gap-3.5 font-mono text-xs text-[#787774] dark:text-[#9B9A97]">
                   {repo.language && (
-                    <span className="flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-full bg-accent-500"></span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-[#346538] dark:bg-[#A3CFA7]" />
                       {repo.language}
                     </span>
                   )}
-                  <span>★ {repo.stars}</span>
+                  <span className="inline-flex items-center gap-1">
+                    <IconStar className="h-3 w-3" />
+                    {repo.stars}
+                  </span>
                 </div>
               </a>
             ))}
@@ -320,27 +368,30 @@ function ProfilePage({ username }: { username?: string }) {
 
       {tab === "activity" && (
         activity.length === 0 ? (
-          <EmptyState title="Chưa có hoạt động GitHub gần đây" />
+          <EmptyState title={t("profile.emptyActivity")} />
         ) : (
-          <ul className="flex flex-col divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-950">
+          <ul className="editorial-card flex flex-col divide-y divide-[#EAEAEA] dark:divide-[#2A2A28]">
             {activity.map((ev) => (
               <li key={ev.id} className="flex items-start justify-between gap-4 p-4">
                 <div className="flex items-start gap-3">
-                  <span className="mt-0.5 text-base">⚡</span>
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[5px] bg-[#F7F6F3] text-[#787774] dark:bg-[#232321] dark:text-[#9B9A97]">
+                    <IconBolt className="h-3.5 w-3.5" />
+                  </span>
                   <div>
-                    <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{ev.summary}</p>
+                    <p className="text-sm font-medium text-[#111111] dark:text-[#F5F4F0]">{ev.summary}</p>
                     <a
                       href={`https://github.com/${ev.repo}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs text-accent-600 hover:underline dark:text-accent-400"
+                      className="inline-flex items-center gap-1 font-mono text-xs text-[#346538] hover:underline dark:text-[#A3CFA7]"
                     >
-                      {ev.repo} ↗
+                      <span>{ev.repo}</span>
+                      <IconArrowUpRight className="h-3 w-3" />
                     </a>
                   </div>
                 </div>
-                <time className="shrink-0 text-xs text-zinc-400">
-                  {new Date(ev.createdAt).toLocaleDateString("vi-VN")}
+                <time className="shrink-0 font-mono text-[11px] text-[#9B9A97]">
+                  {new Date(ev.createdAt).toLocaleDateString(locale)}
                 </time>
               </li>
             ))}

@@ -1,22 +1,24 @@
+import { useTranslation } from "react-i18next";
 import { useTheme } from "../hooks/useTheme";
 
 export function ThemeToggle() {
+  const { t } = useTranslation();
   const { theme, setTheme } = useTheme();
 
   return (
-    <div className="flex items-center rounded-full border border-zinc-200 bg-zinc-100 p-0.5 dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="flex items-center rounded-[6px] border border-[#EAEAEA] bg-white p-0.5 dark:border-[#2A2A28] dark:bg-[#191918]">
       <button
         type="button"
         onClick={() => setTheme("light")}
-        title="Giao diện Sáng"
-        aria-label="Chuyển sang giao diện Sáng"
-        className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+        title={t("theme.light")}
+        aria-label={t("theme.lightAria")}
+        className={`flex h-6 w-6 items-center justify-center rounded-[4px] transition-all duration-150 active:scale-95 ${
           theme === "light"
-            ? "bg-white text-amber-500 shadow-sm dark:bg-zinc-800"
-            : "text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+            ? "bg-[#F7F6F3] text-[#111111] dark:bg-[#2A2A28] dark:text-[#F5F4F0]"
+            : "text-[#9B9A97] hover:text-[#2F3437] dark:hover:text-[#E3E2DE]"
         }`}
       >
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -28,12 +30,12 @@ export function ThemeToggle() {
       <button
         type="button"
         onClick={() => setTheme("system")}
-        title="Theo hệ thống"
-        aria-label="Chuyển sang giao diện theo Hệ thống"
-        className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+        title={t("theme.system")}
+        aria-label={t("theme.systemAria")}
+        className={`flex h-6 w-6 items-center justify-center rounded-[4px] transition-all duration-150 active:scale-95 ${
           theme === "system"
-            ? "bg-white text-accent-600 shadow-sm dark:bg-zinc-800 dark:text-accent-400"
-            : "text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+            ? "bg-[#F7F6F3] text-[#111111] dark:bg-[#2A2A28] dark:text-[#F5F4F0]"
+            : "text-[#9B9A97] hover:text-[#2F3437] dark:hover:text-[#E3E2DE]"
         }`}
       >
         <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -48,15 +50,15 @@ export function ThemeToggle() {
       <button
         type="button"
         onClick={() => setTheme("dark")}
-        title="Giao diện Tối"
-        aria-label="Chuyển sang giao diện Tối"
-        className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+        title={t("theme.dark")}
+        aria-label={t("theme.darkAria")}
+        className={`flex h-6 w-6 items-center justify-center rounded-[4px] transition-all duration-150 active:scale-95 ${
           theme === "dark"
-            ? "bg-white text-indigo-400 shadow-sm dark:bg-zinc-800 dark:text-indigo-400"
-            : "text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+            ? "bg-[#F7F6F3] text-[#111111] dark:bg-[#2A2A28] dark:text-[#F5F4F0]"
+            : "text-[#9B9A97] hover:text-[#2F3437] dark:hover:text-[#E3E2DE]"
         }`}
       >
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path
             strokeLinecap="round"
             strokeLinejoin="round"
