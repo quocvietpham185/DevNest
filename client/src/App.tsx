@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Link, Route, Routes } from "react-router-dom";
 import { Navbar } from "./components/Navbar";
 import { TagOnboardingModal } from "./components/TagOnboardingModal";
 import { Home } from "./pages/Home";
@@ -35,7 +35,7 @@ export function App() {
           {bannedReason && <> Lý do: {bannedReason}</>}
         </div>
       )}
-      <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-8">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">
         <Suspense fallback={<p role="status" className="text-sm text-zinc-500">Đang tải trang...</p>}>
           <Routes>
             <Route path="/" element={<Home />} />
@@ -62,6 +62,20 @@ export function App() {
           </Routes>
         </Suspense>
       </main>
+      <footer className="border-t border-zinc-200 bg-white/60 px-6 py-6 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-400">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-zinc-800 dark:text-zinc-200">DevNest</span>
+            <span>· Cộng đồng chia sẻ kiến thức, dự án và mã nguồn mở cho lập trình viên.</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link to="/" className="hover:text-zinc-800 dark:hover:text-zinc-200">Feed</Link>
+            <Link to="/questions" className="hover:text-zinc-800 dark:hover:text-zinc-200">Q&amp;A</Link>
+            <Link to="/repos" className="hover:text-zinc-800 dark:hover:text-zinc-200">Repos</Link>
+            <Link to="/search" className="hover:text-zinc-800 dark:hover:text-zinc-200">Tìm kiếm</Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

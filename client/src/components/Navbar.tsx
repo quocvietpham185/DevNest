@@ -32,7 +32,7 @@ export function Navbar() {
 
   return (
     <header className="border-b border-zinc-200 dark:border-zinc-800">
-      <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-6 py-4">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-6 py-4">
         <Link to="/" className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
           DevNest
         </Link>
