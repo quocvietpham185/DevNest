@@ -73,13 +73,15 @@ export function EditProfile() {
     setSubmitting(true);
     setError(null);
     try {
+      const nextUsername = username.trim();
       await updateProfile(session.user.id, {
-        username: username.trim(),
+        username: nextUsername,
         bio: bio.trim(),
         avatarUrl: avatarUrl.trim(),
         githubUsername: githubUsername.trim() || undefined,
       });
-      navigate(`/u/${username.trim()}`);
+      window.dispatchEvent(new CustomEvent("devnest:profile-updated"));
+      navigate(`/u/${encodeURIComponent(nextUsername)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không lưu được profile");
     } finally {

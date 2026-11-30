@@ -118,9 +118,33 @@ export async function fetchUserFollowedTags(userId: string): Promise<string[]> {
 
 export async function saveUserFollowedTags(userId: string, tagNames: string[]): Promise<void> {
   const cleanNames = [...new Set(tagNames.map((t) => t.trim().toLowerCase()).filter(Boolean))];
+  const nextTagIds: string[] = [];
   for (const name of cleanNames) {
     // Shared helper: select-then-insert, since users have no UPDATE right on tags.
-    const tagId = await getOrCreateTag(name);
+    nextTagIds.push(await getOrCreateTag(name));
+  }
+
+  const { data: existingRows, error: fetchError } = await supabase
+    .from("tag_follows")
+    .select("tag_id")
+    .eq("user_id", userId);
+  if (fetchError) throw fetchError;
+
+  const nextSet = new Set(nextTagIds);
+  const removedIds = (existingRows ?? [])
+    .map((row) => row.tag_id as string)
+    .filter((tagId) => !nextSet.has(tagId));
+
+  if (removedIds.length > 0) {
+    const { error: deleteError } = await supabase
+      .from("tag_follows")
+      .delete()
+      .eq("user_id", userId)
+      .in("tag_id", removedIds);
+    if (deleteError) throw deleteError;
+  }
+
+  for (const tagId of nextTagIds) {
     // ignoreDuplicates → ON CONFLICT DO NOTHING, which needs only INSERT privilege.
     const { error } = await supabase
       .from("tag_follows")

@@ -21,6 +21,7 @@ export function FollowTagButton({ tag }: { tag: string }) {
     setFollowing(next);
     try {
       await toggleFollowTag(tag, session.user.id, !next);
+      window.dispatchEvent(new CustomEvent("devnest:followed-tags-updated"));
     } catch {
       setFollowing(!next);
     } finally {

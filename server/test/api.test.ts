@@ -166,3 +166,28 @@ test("the default Gemini model uses minimal thinking and incomplete generations 
   assert.deepEqual(request.generationConfig.thinkingConfig, { thinkingLevel: "MINIMAL" });
   assert.equal(request.generationConfig.maxOutputTokens, 2048);
 });
+
+test("sitemap excludes draft content items and renders valid XML", async (t) => {
+  const seenUrls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+    const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (rawUrl.startsWith(origin)) return localFetch(input, init);
+    seenUrls.push(rawUrl);
+    if (rawUrl.includes("/rest/v1/content_items")) {
+      return Response.json([{ id: "post-1", kind: "post", updated_at: "2026-12-08T00:00:00Z" }]);
+    }
+    if (rawUrl.includes("/rest/v1/profiles")) {
+      return Response.json([{ username: "alice", created_at: "2026-12-01T00:00:00Z" }]);
+    }
+    return Response.json([]);
+  });
+
+  const response = await localFetch(`${origin}/sitemap.xml`);
+  assert.equal(response.status, 200);
+  const xml = await response.text();
+  assert.match(xml, /\/blog\/post-1<\/loc>/);
+  assert.match(xml, /\/u\/alice<\/loc>/);
+  const contentQuery = seenUrls.find((u) => u.includes("/rest/v1/content_items"));
+  assert.ok(contentQuery, "expected a Supabase query for content_items");
+  assert.equal(new URL(contentQuery).searchParams.get("is_draft"), "eq.false");
+});

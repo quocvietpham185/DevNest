@@ -4,6 +4,7 @@ import { deleteContent, type ContentKind } from "./content";
 export { deleteContent };
 
 export interface AccountStatus {
+  username: string | null;
   isAdmin: boolean;
   isBanned: boolean;
   bannedReason: string | null;
@@ -12,11 +13,12 @@ export interface AccountStatus {
 export async function fetchAccountStatus(userId: string): Promise<AccountStatus> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("role, is_banned, banned_reason")
+    .select("username, role, is_banned, banned_reason")
     .eq("id", userId)
     .maybeSingle();
   if (error) throw error;
   return {
+    username: data?.username ?? null,
     isAdmin: data?.role === "admin",
     isBanned: data?.is_banned ?? false,
     bannedReason: data?.banned_reason ?? null,

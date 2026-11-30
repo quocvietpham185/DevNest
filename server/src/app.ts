@@ -41,6 +41,7 @@ app.get("/sitemap.xml", async (_req, res) => {
       supabaseServer
         .from("content_items")
         .select("id, kind, updated_at")
+        .eq("is_draft", false)
         .order("updated_at", { ascending: false })
         .limit(200),
       supabaseServer.from("profiles").select("username, created_at").limit(100),

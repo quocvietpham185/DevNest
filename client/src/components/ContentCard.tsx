@@ -67,7 +67,14 @@ export function ContentCard({ item }: { item: FeedItem }) {
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {item.author && <span className="text-sm text-zinc-500 dark:text-zinc-400">@{item.author.username}</span>}
+        {item.author && (
+          <Link
+            to={`/u/${encodeURIComponent(item.author.username)}`}
+            className="text-sm text-zinc-500 hover:text-zinc-800 hover:underline dark:text-zinc-400 dark:hover:text-zinc-200"
+          >
+            @{item.author.username}
+          </Link>
+        )}
         {item.tags.map((tag) => (
           <TagPill key={tag} tag={tag} />
         ))}

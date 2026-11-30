@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
@@ -40,7 +40,14 @@ export function PostDetail() {
       <header>
         <h1 className="text-2xl font-semibold text-zinc-950 dark:text-zinc-50">{item.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-          {item.author && <span>@{item.author.username}</span>}
+          {item.author && (
+            <Link
+              to={`/u/${encodeURIComponent(item.author.username)}`}
+              className="hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
+            >
+              @{item.author.username}
+            </Link>
+          )}
           {item.tags.map((tag) => (
             <TagPill key={tag} tag={tag} />
           ))}

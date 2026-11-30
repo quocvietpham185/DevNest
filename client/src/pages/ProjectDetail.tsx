@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { fetchContentById, type FeedItem } from "../lib/content";
 import { LikeButton } from "../components/LikeButton";
 import { BookmarkButton } from "../components/BookmarkButton";
@@ -47,7 +47,14 @@ export function ProjectDetail() {
           )}
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-          {item.author && <span>@{item.author.username}</span>}
+          {item.author && (
+            <Link
+              to={`/u/${encodeURIComponent(item.author.username)}`}
+              className="hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
+            >
+              @{item.author.username}
+            </Link>
+          )}
           {item.tags.map((tag) => (
             <TagPill key={tag} tag={tag} />
           ))}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { addComment, fetchComments, markAcceptedAnswer, type CommentRow } from "../lib/content";
 import { useSession } from "../hooks/useSession";
 
@@ -88,9 +89,16 @@ export function CommentSection({
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  @{c.author?.username ?? "ẩn danh"}
-                </span>
+                {c.author ? (
+                  <Link
+                    to={`/u/${encodeURIComponent(c.author.username)}`}
+                    className="text-sm font-medium text-zinc-700 hover:underline dark:text-zinc-300"
+                  >
+                    @{c.author.username}
+                  </Link>
+                ) : (
+                  <span className="text-sm font-medium text-zinc-700 dark:text-zinc-300">@ẩn danh</span>
+                )}
                 {c.isAcceptedAnswer && (
                   <span className="rounded-full bg-accent-500 px-2 py-0.5 text-xs font-medium text-white">
                     ✓ Best answer
