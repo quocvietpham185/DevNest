@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import rehypeHighlight from "rehype-highlight";
 import { fetchContentById, type FeedItem } from "../lib/content";
 import { fetchRepoReadme, refreshRepoMetadata, summarizeWithAi, type AiSummaryResult, type FullReadme } from "../lib/api";
 import { LikeButton } from "../components/LikeButton";
@@ -11,7 +8,7 @@ import { ReportButton } from "../components/ReportButton";
 import { CommentSection } from "../components/CommentSection";
 import { ErrorState } from "../components/EmptyState";
 import { ContentOwnerActions } from "../components/ContentOwnerActions";
-import { CodeBlock } from "../components/CodeBlock";
+import { RepositoryReadme } from "../components/RepositoryReadme";
 import { setPageMetadata } from "../lib/seo";
 
 export function RepoDetail() {
@@ -215,18 +212,7 @@ function RepositoryPage({ id }: { id?: string }) {
               )}
             </div>
           )}
-          <div className="markdown-body text-[15px] dark:text-zinc-200">
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              rehypePlugins={[rehypeHighlight]}
-              components={{
-                code: CodeBlock,
-                pre: ({ children }) => <>{children}</>,
-              }}
-            >
-              {readme.content}
-            </ReactMarkdown>
-          </div>
+          <RepositoryReadme readme={readme} />
         </section>
       )}
 
