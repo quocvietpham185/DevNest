@@ -8,21 +8,21 @@ export function Search() {
   const [params] = useSearchParams();
   const q = params.get("q") ?? "";
   const [kind, setKind] = useState<ContentKind | "all">("all");
-  const [items, setItems] = useState<FeedItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ q: string; kind: typeof kind; items: FeedItem[]; error?: string }>();
+  const current = result?.q === q && result.kind === kind ? result : undefined;
+  const loading = Boolean(q && !current);
+  const items = current?.items ?? [];
+  const error = current?.error;
 
   useEffect(() => {
-    if (!q) {
-      setItems([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    if (!q) return;
+    let active = true;
     searchContent(q, { kind: kind === "all" ? undefined : kind })
-      .then(setItems)
-      .catch((err) => setError(err instanceof Error ? err.message : "Tìm kiếm thất bại"))
-      .finally(() => setLoading(false));
+      .then((items) => { if (active) setResult({ q, kind, items }); })
+      .catch((err) => {
+        if (active) setResult({ q, kind, items: [], error: err instanceof Error ? err.message : "Tìm kiếm thất bại" });
+      });
+    return () => { active = false; };
   }, [q, kind]);
 
   const filters: { value: ContentKind | "all"; label: string }[] = [

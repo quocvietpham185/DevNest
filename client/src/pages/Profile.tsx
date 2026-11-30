@@ -20,6 +20,10 @@ type Tab = "posts" | "bookmarks" | "pinned" | "activity";
 
 export function Profile() {
   const { username } = useParams<{ username: string }>();
+  return <ProfilePage key={username} username={username} />;
+}
+
+function ProfilePage({ username }: { username?: string }) {
   const { session } = useSession();
   const [profile, setProfile] = useState<ProfileType | null>(null);
   const [items, setItems] = useState<FeedItem[]>([]);
@@ -35,10 +39,10 @@ export function Profile() {
 
   useEffect(() => {
     if (!username) return;
-    setLoading(true);
-    setTab("posts");
+    let active = true;
     fetchProfileByUsername(username)
       .then(async (p) => {
+        if (!active) return;
         setProfile(p);
         if (p) {
           setPageMetadata(`@${p.username}`, p.bio ?? `Profile của @${p.username} trên DevNest`);
@@ -48,6 +52,7 @@ export function Profile() {
             fetchFeed({ authorId: p.id, includeDrafts: true, limit: 100 }),
             fetchFollowerCount(p.id),
           ]);
+          if (!active) return;
           setItems(feed);
           setFollowerCount(count);
 
@@ -63,8 +68,9 @@ export function Profile() {
           }
         }
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Không tải được profile"))
-      .finally(() => setLoading(false));
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Không tải được profile"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [username]);
 
   const isOwnProfile = session?.user.id === profile?.id;
