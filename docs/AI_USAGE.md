@@ -38,10 +38,34 @@ Tài liệu này tổng hợp đầy đủ các bằng chứng về việc **áp
 | --- | --- | --- |
 | Thiết kế kiểm thử | Thiết lập CI và kiểm tra các luồng quan trọng khi chạy local. | Dùng HTTP thật tới Express và mô phỏng riêng phản hồi Gemini để CI chạy lặp lại mà không cần khóa. [Workflow](../.github/workflows/ci.yml) · [Test API](../server/test/api.test.ts) |
 | Triển khai | Cập nhật Gemini và làm rõ khi app chuyển sang dự phòng. | Đặt model trong cấu hình server, giới hạn thời gian chờ và giữ trường `source`. Test xác nhận phản hồi Gemini mô phỏng, lỗi từ nhà cung cấp và trường hợp thiếu khóa. [Mã xử lý AI](../server/src/routes/ai.ts) · [Giao diện kết quả](../client/src/pages/RepoDetail.tsx) |
-| Bàn giao | Cho phép người chấm chạy và kiểm chứng tại localhost. | Ghi rõ cách khởi tạo Supabase, cấu hình biến môi trường và thử cả chế độ Gemini lẫn dự phòng. [Hướng dẫn chạy local](../README.md#hướng-dẫn-chạy-local) |
+| Bàn giao | Cho phép người chấm chạy và kiểm chứng tại localhost. | Ghi rõ cách khởi tạo Supabase, cấu hình biến môi trường và thử cả chế độ Gemini lẫn dự phòng. [Hướng dẫn chạy local](../README.md#quick-start) |
 
 Kiểm tra tự động gồm TypeScript, production build, Oxlint và test API. Test mô phỏng Gemini xác minh hợp đồng giữa ứng dụng và API. Chất lượng tóm tắt cần đánh giá riêng bằng README thực tế và khóa Gemini hợp lệ.
 
-### Phiếu kiểm chứng đầu ra Gemini
+### Chạy lại bộ đánh giá AI
 
-Chọn 3 README thuộc các loại dự án khác nhau. Với mỗi README, ghi link repo, nguồn kết quả hiện trên giao diện, các ý chính đúng và chi tiết nào không có căn cứ trong README. Thử thêm một bài Markdown để xác nhận các tag liên quan và dàn ý có thể biên tập. Có thể dùng kịch bản trong README để lặp lại đối chiếu khi đổi model.
+Chạy từ thư mục gốc sau khi cài dependencies bằng `npm ci`.
+
+```sh
+npm run eval:ai
+```
+
+[Bộ đánh giá](../server/eval/run.ts) gọi Express thật trên cổng tạm và in nguồn kết quả, số mục đạt và độ trễ từng ca. Lần chạy local ngày 08/12/2026 đạt **5/5 ca dự phòng**.
+
+| Ca | Kết quả quan sát |
+| --- | --- |
+| README DevNest | 4/4 dấu hiệu ý chính, tối đa 3 điểm nổi bật |
+| Sensor Dashboard và Local Task CLI | Mỗi ca có đủ 3/3 dấu hiệu ý chính. Các dòng badge và lệnh cài đặt được bỏ qua. |
+| Gợi ý tag | 3/3 tag dự kiến cho bài React, TypeScript và PostgreSQL |
+| Dàn ý Markdown | Đủ 4/4 phần yêu cầu |
+
+Để đánh giá Gemini thật, đặt `GEMINI_API_KEY` và tùy chọn `GEMINI_MODEL` trong `server/.env`, rồi chạy `npm run eval:ai -- --live`. Chế độ này chỉ tính đạt khi nguồn trả về là `gemini`. Các dấu hiệu ý chính chỉ kiểm tra độ bao phủ. Khi bảo vệ, đối chiếu kết quả với [README DevNest](../README.md) và hai [README mẫu](../server/eval/fixtures/) để đánh dấu thông tin đúng, thông tin thiếu và chi tiết không có căn cứ trong tài liệu gốc.
+
+### Kiểm tra luồng người dùng bằng trình duyệt
+
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
+
+[Bộ test trình duyệt](../e2e/local-demo.spec.ts) tự chạy bản build của frontend và Express ở localhost. Dữ liệu Supabase và README GitHub được mô phỏng. Luồng tìm repo, mở README và lấy bản tóm tắt dùng endpoint AI của Express với chế độ dự phòng. Các ca khác kiểm tra thử lại khi tóm tắt lỗi, giới hạn truy cập của khách và lưu giao diện tối sau khi tải lại. [CI](../.github/workflows/ci.yml) chạy cả hai bộ kiểm tra trên mỗi PR và dừng nếu `npm audit` phát hiện cảnh báo mức cao hoặc nghiêm trọng.
