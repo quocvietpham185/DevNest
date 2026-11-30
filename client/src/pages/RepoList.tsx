@@ -104,12 +104,17 @@ export function RepoList() {
             Tổng hợp các repo mã nguồn mở nhiều sao theo từng lĩnh vực, hỗ trợ lọc và đọc/tóm tắt README bằng AI.
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/repos/trending" className="rounded-full border border-accent-400 px-4 py-1.5 text-sm font-medium text-accent-700 hover:bg-accent-50 dark:text-accent-400 dark:hover:bg-accent-700/20">
+            Nổi bật tuần này
+          </Link>
         <Link
           to="/share-repo"
           className="rounded-full bg-accent-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-600"
         >
           + Chia sẻ Repo
         </Link>
+        </div>
       </div>
 
       {/* Category tabs */}
