@@ -17,31 +17,33 @@
 - [x] Đăng ký/đăng nhập bằng **email + password**
 - [x] Đăng nhập bằng **GitHub OAuth** (lựa chọn song song, không bắt buộc)
 - [x] Nếu đăng nhập qua GitHub: lấy avatar + username làm giá trị mặc định (không sync sâu thêm)
-- [ ] Onboarding lần đầu: chọn 3–5 tag quan tâm
+- [x] Onboarding lần đầu: chọn 3–5 tag quan tâm (modal popup gợi ý chọn 3–5 chủ đề & đồng bộ vào `tag_follows`)
 - [x] Trang profile công khai: thông tin cơ bản + danh sách Blog/Project/Q&A/Repo đã đăng
-- [x] Trang chỉnh sửa profile (bio, avatar, website, skills)
+- [x] Trang chỉnh sửa profile (bio, avatar dạng URL)
+- [ ] Website, skills trên profile (chưa có cột trong DB lẫn UI)
+- [ ] Upload avatar (hiện chỉ nhập URL)
 - [x] Đăng xuất
 
 ### Blog (trọng tâm chính)
 - [x] Editor Markdown (soạn + xem trước song song)
-- [ ] Upload ảnh trong bài viết (Supabase Storage)
+- [x] Upload ảnh trong bài viết (Supabase Storage kèm nút tải/chèn ảnh tự động)
 - [x] Gắn tag cho bài viết (tối đa 5)
-- [x] Lưu nháp (draft) / xuất bản (publish)
-- [ ] Trang đọc bài viết: syntax highlighting, ước tính thời gian đọc, SEO meta/OpenGraph động
-- [x] Sửa / xoá bài viết đã đăng (qua RLS + Supabase; chưa có UI riêng, sửa lại note bên dưới)
+- [x] Lưu nháp (draft) / xuất bản (publish). Nháp chỉ tác giả thấy (RLS), có nhãn "Nháp" trên profile, xuất bản sau từ trang sửa
+- [x] Trang đọc bài viết: syntax highlighting, copy mã nguồn, thanh tiến trình đọc (progress bar), SEO meta/OpenGraph động, ước tính thời gian đọc
+- [x] Sửa / xoá bài viết đã đăng (có UI chỉnh sửa / xoá tại `/post/:id/edit`)
 
 ### Project Showcase
 - [x] Form tạo project: tên, mô tả, tech stack (tag), link repo, link demo, ảnh cover
 - [x] Trạng thái project: Đang phát triển / Hoàn thành / Tìm cộng tác viên
 - [x] Trang chi tiết project
-- [ ] UI sửa / xoá project đã đăng (RLS đã cho phép, chưa có form sửa)
+- [x] UI sửa / xoá project đã đăng (form sửa tại `/project/:id/edit` và nút xoá với xác nhận)
 
 ### Q&A / Thảo luận (mới)
 - [x] Đăng câu hỏi: title + nội dung Markdown + tag
 - [x] Trả lời câu hỏi (comment gắn vào câu hỏi)
 - [x] Người hỏi đánh dấu 1 câu trả lời là "Best answer"
 - [x] Trạng thái câu hỏi: Chưa giải quyết / Đã giải quyết
-- [ ] Sắp xếp: mới nhất / nhiều câu trả lời nhất (hiện chỉ có mới nhất)
+- [x] Sắp xếp: mới nhất / nhiều câu trả lời nhất
 
 ### Repo Share (đơn giản hoá)
 - [x] Dán link GitHub repo, tự nhập title/mô tả/ghi chú cá nhân
@@ -52,7 +54,7 @@
 - [x] Trang chủ dạng feed: Mới nhất
 - [x] Lọc feed theo tag
 - [x] Feed phân biệt rõ 4 loại nội dung (blog/project/Q&A/repo)
-- [ ] Pagination / infinite scroll (hiện fetch cố định 20 item đầu)
+- [x] Pagination / tải thêm (feed tải theo từng trang 20 item)
 - [x] Empty state & error state
 
 ### Tương tác xã hội
@@ -64,14 +66,14 @@
 
 ### Tìm kiếm
 - [x] Tìm kiếm theo tên (hiện dùng `ilike` đơn giản, chưa nâng cấp lên `tsvector` full-text) trên cả 4 loại nội dung
-- [ ] Trang kết quả tìm kiếm có filter theo loại nội dung
+- [x] Trang kết quả tìm kiếm có filter theo loại nội dung
 
 ### Vận hành
 - [x] Report / flag nội dung (nút "Báo cáo" trên trang chi tiết → bảng `reports`)
 - [x] Trang quản trị `/admin` (chỉ admin): tổng quan số liệu, hàng đợi báo cáo (xóa nội dung / đã xử lý / bỏ qua), danh sách & xóa nội dung, quản lý người dùng (cấp/gỡ admin)
-- [x] Ban / khóa tài khoản: admin khóa kèm lý do, người bị khóa chỉ đọc được (chặn đăng bài, sửa bài, bình luận, báo cáo bằng RLS) và thấy banner thông báo; admin không thể bị khóa trực tiếp. Chưa chặn like/bookmark/follow
-- [ ] Sitemap.xml + metadata/OpenGraph động
-- [ ] Logging request/error cơ bản
+- [x] Ban / khóa tài khoản: admin khóa kèm lý do, người bị khóa chỉ đọc được (chặn đăng bài, sửa bài, bình luận, báo cáo, like, bookmark, follow bằng RLS) và thấy banner thông báo; admin không thể bị khóa trực tiếp
+- [x] Sitemap.xml + metadata/OpenGraph động
+- [x] Logging request/error cơ bản
 
 ### Việc cần làm ở schema trước khi code Q&A
 - [x] Thêm bảng `questions` (body_markdown, status, accepted_comment_id) vào `supabase/schema.sql`
@@ -82,12 +84,12 @@
 
 ## Phase 2 — GitHub sâu hơn
 
-- [ ] Auto-sync GitHub profile (followers, company, location, public repos)
-- [ ] Cache + refresh định kỳ metadata repo trong Postgres
-- [ ] Fetch & hiển thị README trong app
-- [ ] GitHub activity, pinned repositories
-- [ ] GitHub webhook
-- [ ] Rate-limit handling nâng cao (queue, backoff)
+- [x] Auto-sync GitHub profile (followers, company, location, public repos — có nút "Đồng bộ GitHub" và API `/api/github/sync-profile`)
+- [x] Cache + refresh định kỳ metadata repo trong Postgres (background worker định kỳ + nút "Làm mới từ GitHub" tại trang RepoDetail)
+- [x] Fetch & hiển thị README trong app (hỗ trợ đọc README với định dạng Markdown và syntax highlighting)
+- [x] GitHub activity, pinned repositories (hiển thị danh sách pinned repos và timeline hoạt động gần đây tại Profile)
+- [x] GitHub webhook (`POST /api/github/webhook` xác thực chữ ký HMAC-SHA256, tự động đồng bộ khi có push, star/watch)
+- [x] Rate-limit handling nâng cao (hàng đợi concurrency-controlled request queue, exponential backoff + jitter khi gặp 403/429, TTL in-memory cache)
 
 ## Phase 3 — AI & Developer Intelligence
 

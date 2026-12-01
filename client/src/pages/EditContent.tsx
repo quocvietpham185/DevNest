@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ErrorState } from "../components/EmptyState";
+import { ImageUploadButton } from "../components/ImageUploadButton";
+import { CodeBlock } from "../components/CodeBlock";
 import { useSession } from "../hooks/useSession";
 import {
   deleteContent,
@@ -28,8 +30,13 @@ const KIND_LABELS: Record<ContentKind, string> = {
   repo: "repo",
 };
 
+const KINDS: readonly ContentKind[] = ["post", "project", "question", "repo"];
+
 export function EditContent() {
-  const { kind, id } = useParams<{ kind: ContentKind; id: string }>();
+  const { id } = useParams<{ id: string }>();
+  // Routes are /post/:id/edit, /project/:id/edit, ... — the kind is the first segment.
+  const firstSegment = useLocation().pathname.split("/")[1] as ContentKind;
+  const kind = KINDS.includes(firstSegment) ? firstSegment : undefined;
   const { session, loading: sessionLoading } = useSession();
   const navigate = useNavigate();
   const [item, setItem] = useState<FeedItem | null>(null);
@@ -45,6 +52,7 @@ export function EditContent() {
   const [stars, setStars] = useState<number | undefined>();
   const [language, setLanguage] = useState("");
   const [note, setNote] = useState("");
+  const [published, setPublished] = useState(true);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,14 +66,15 @@ export function EditContent() {
         setBody(loaded.bodyMarkdown ?? "");
         setTags(loaded.tags.join(", "));
         setStatus((loaded.status as (typeof STATUS_OPTIONS)[number]["value"]) ?? "in_progress");
-        setRepoUrl(loaded.kind === "project" ? loaded.githubUrl ?? "" : "");
+        setRepoUrl(loaded.githubUrl ?? "");
         setDemoUrl(loaded.demoUrl ?? "");
         setOwner(loaded.repoOwner ?? "");
         setName(loaded.repoName ?? "");
-        setDescription(loaded.excerpt ?? "");
+        setDescription(loaded.description ?? "");
         setStars(loaded.stars ?? undefined);
         setLanguage(loaded.language ?? "");
-        setNote(loaded.kind === "repo" ? loaded.bodyMarkdown ?? "" : "");
+        setNote(loaded.note ?? "");
+        setPublished(loaded.published ?? true);
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Không tải được nội dung"))
       .finally(() => setLoading(false));
@@ -79,7 +88,13 @@ export function EditContent() {
     try {
       const parsedTags = tags.split(",").map((tag) => tag.trim()).filter(Boolean);
       if (kind === "post") {
-        await updatePost(id, { title, bodyMarkdown: body, tags: parsedTags, published: item?.published ?? true });
+        await updatePost(id, {
+          title,
+          bodyMarkdown: body,
+          tags: parsedTags,
+          published,
+          wasPublished: item?.published ?? false,
+        });
       } else if (kind === "project") {
         await updateProject(id, { title, description, status, repoUrl, demoUrl, tags: parsedTags });
       } else if (kind === "question") {
@@ -134,12 +149,38 @@ export function EditContent() {
       <input value={title} onChange={(event) => setTitle(event.target.value)} required placeholder="Tiêu đề" className="rounded-xl border border-zinc-300 px-4 py-2.5 text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50" />
 
       {isMarkdown ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <textarea value={body} onChange={(event) => setBody(event.target.value)} required rows={16} className="rounded-2xl border border-zinc-300 p-4 font-mono text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50" />
-          <div className="markdown-body rounded-2xl border border-zinc-200 p-4 text-sm dark:border-zinc-800 dark:text-zinc-200">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{body || "*Xem trước sẽ hiện ở đây*"}</ReactMarkdown>
+        <>
+          <div className="flex items-center justify-between border-b border-zinc-200 pb-2 dark:border-zinc-800">
+            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              Chỉnh sửa nội dung Markdown
+            </span>
+            <ImageUploadButton
+              userId={session.user.id}
+              onInserted={(tag) => setBody((prev) => prev + tag)}
+              disabled={submitting}
+            />
           </div>
-        </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <textarea
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+              required
+              rows={16}
+              className="rounded-2xl border border-zinc-300 p-4 font-mono text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
+            />
+            <div className="markdown-body rounded-2xl border border-zinc-200 p-4 text-sm dark:border-zinc-800 dark:text-zinc-200">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                  code: CodeBlock,
+                  pre: ({ children }) => <>{children}</>,
+                }}
+              >
+                {body || "*Xem trước sẽ hiện ở đây*"}
+              </ReactMarkdown>
+            </div>
+          </div>
+        </>
       ) : kind === "project" ? (
         <>
           <textarea value={description} onChange={(event) => setDescription(event.target.value)} required rows={5} placeholder="Mô tả" className="rounded-2xl border border-zinc-300 p-4 text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50" />
@@ -166,6 +207,12 @@ export function EditContent() {
       )}
 
       {(isMarkdown || kind === "project") && <input value={tags} onChange={(event) => setTags(event.target.value)} placeholder="Tag, phân cách bằng dấu phẩy" className="rounded-full border border-zinc-300 px-4 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50" />}
+      {kind === "post" && (
+        <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
+          <input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} />
+          Xuất bản (bỏ chọn để lưu dưới dạng nháp)
+        </label>
+      )}
       {error && <ErrorState message={error} />}
       <button type="submit" disabled={submitting} className="self-end rounded-full bg-accent-500 px-5 py-2 text-sm font-medium text-white hover:bg-accent-600 disabled:opacity-50">{submitting ? "Đang lưu..." : "Lưu thay đổi"}</button>
     </form>
