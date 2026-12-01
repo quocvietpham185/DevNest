@@ -23,6 +23,8 @@ export function FollowUserButton({ profileId }: { profileId: string }) {
     setFollowing(next);
     try {
       await toggleFollowUser(session.user.id, profileId, !next);
+    } catch {
+      setFollowing(!next);
     } finally {
       setBusy(false);
     }
