@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import rehypeHighlight from "rehype-highlight";
 import { fetchContentById, type FeedItem } from "../lib/content";
 import { CommentSection } from "../components/CommentSection";
 import { TagPill } from "../components/TagPill";
@@ -10,6 +11,8 @@ import { LikeButton } from "../components/LikeButton";
 import { BookmarkButton } from "../components/BookmarkButton";
 import { ReportButton } from "../components/ReportButton";
 import { ContentOwnerActions } from "../components/ContentOwnerActions";
+import { CodeBlock } from "../components/CodeBlock";
+import { setPageMetadata } from "../lib/seo";
 
 const STATUS_LABEL: Record<string, string> = {
   open: "Chưa giải quyết",
@@ -31,6 +34,10 @@ export function QuestionDetail() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (item) setPageMetadata(item.title, item.excerpt ?? undefined);
+  }, [item]);
 
   if (error) return <ErrorState message={error} />;
   if (!item) return <p className="text-sm text-zinc-500 dark:text-zinc-400">Đang tải...</p>;
@@ -62,7 +69,16 @@ export function QuestionDetail() {
       </header>
 
       <div className="markdown-body text-[15px] dark:text-zinc-200">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{item.bodyMarkdown ?? ""}</ReactMarkdown>
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeHighlight]}
+          components={{
+            code: CodeBlock,
+            pre: ({ children }) => <>{children}</>,
+          }}
+        >
+          {item.bodyMarkdown ?? ""}
+        </ReactMarkdown>
       </div>
 
       <div className="flex items-center gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
