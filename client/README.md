@@ -1,32 +1,25 @@
-# React + TypeScript + Vite
+# DevNest Web Client
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React and Vite workspace contains the feed, publishing forms, search, profiles, and moderation UI. Start with the [repository setup guide](../README.md#quick-start) to install dependencies and configure Supabase and the Express API.
 
-Currently, two official plugins are available:
+## Workspace commands
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Run these commands from the repository root.
 
-## React Compiler
+| Command | Purpose |
+| --- | --- |
+| `npm run dev -w client` | Start the frontend on port 5173 by default |
+| `npm run dev` | Start the frontend and Express API together |
+| `npm run build -w client` | Type-check and build the frontend into `client/dist/` |
+| `npm run preview -w client` | Preview the built frontend locally |
+| `npm run lint -w client` | Run Oxlint on the frontend |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Source layout
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+| Path | Purpose |
+| --- | --- |
+| [`src/App.tsx`](./src/App.tsx) | Application routes |
+| [`src/pages/`](./src/pages/) | Route-level screens |
+| [`src/components/`](./src/components/) | Shared UI and content interactions |
+| [`src/hooks/`](./src/hooks/) | Session, account status, and theme hooks |
+| [`src/lib/`](./src/lib/) | Supabase queries, file uploads, and Express API requests |
