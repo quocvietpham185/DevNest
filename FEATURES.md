@@ -91,9 +91,9 @@
 
 ## Phase 3 — AI & Developer Intelligence
 
-- [ ] AI đọc README, tạo project summary
-- [ ] AI gợi ý tag tự động
-- [ ] AI hỗ trợ viết documentation
+- [x] AI đọc README, tạo project summary (`POST /api/ai/summarize` + nút "Tóm tắt bằng AI" trên `RepoDetail`)
+- [x] AI gợi ý tag tự động (`POST /api/ai/suggest-tags` + nút "AI gợi ý tag" trên `NewPost`)
+- [x] AI hỗ trợ viết documentation (`POST /api/ai/assist-doc` + nút "AI tạo dàn ý" trên `NewPost`)
 
 ## Phase 4 — Community Platform
 
