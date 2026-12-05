@@ -21,6 +21,8 @@ export function FollowTagButton({ tag }: { tag: string }) {
     setFollowing(next);
     try {
       await toggleFollowTag(tag, session.user.id, !next);
+    } catch {
+      setFollowing(!next);
     } finally {
       setBusy(false);
     }
