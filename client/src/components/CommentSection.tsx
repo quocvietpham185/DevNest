@@ -18,6 +18,7 @@ export function CommentSection({
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -36,19 +37,27 @@ export function CommentSection({
   async function handleSubmit() {
     if (!session || !draft.trim()) return;
     setSubmitting(true);
+    setActionError(null);
     try {
       await addComment(contentId, session.user.id, draft.trim());
       setDraft("");
       await load();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Không gửi được bình luận");
     } finally {
       setSubmitting(false);
     }
   }
 
   async function handleAccept(commentId: string) {
-    await markAcceptedAnswer(contentId, commentId);
-    await load();
-    onAccepted?.();
+    setActionError(null);
+    try {
+      await markAcceptedAnswer(contentId, commentId);
+      await load();
+      onAccepted?.();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Không đánh dấu được best answer");
+    }
   }
 
   const canAccept = isQuestion && session && questionAuthorId === session.user.id;
@@ -58,6 +67,8 @@ export function CommentSection({
       <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
         {isQuestion ? "Câu trả lời" : "Bình luận"} {!loading && `(${comments.length})`}
       </h2>
+
+      {actionError && <p className="text-sm text-red-600 dark:text-red-400">{actionError}</p>}
 
       {loading ? (
         <p className="text-sm text-zinc-500 dark:text-zinc-400">Đang tải...</p>

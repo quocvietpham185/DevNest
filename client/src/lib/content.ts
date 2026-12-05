@@ -17,6 +17,10 @@ export interface FeedItem {
   author: Author | null;
   tags: string[];
   excerpt: string | null;
+  /** Full project description, or the GitHub description for a repo. */
+  description: string | null;
+  /** The sharer's personal note (repos only). */
+  note: string | null;
   status: string | null;
   stars: number | null;
   language: string | null;
@@ -29,8 +33,8 @@ export interface FeedItem {
   answerCount: number | null;
 }
 
-const FEED_SELECT = `
-  id, kind, title, created_at,
+export const FEED_SELECT = `
+  id, author_id, kind, title, created_at,
   profiles!content_items_author_id_fkey ( id, username, avatar_url ),
   content_tags ( tags ( name ) ),
   posts ( body_markdown, published ),
@@ -41,7 +45,7 @@ const FEED_SELECT = `
 `;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function normalize(row: any): FeedItem {
+export function normalize(row: any): FeedItem {
   const post = row.posts ?? null;
   const project = row.projects ?? null;
   const repo = row.repos ?? null;
@@ -61,7 +65,14 @@ function normalize(row: any): FeedItem {
       : null,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     tags: (row.content_tags ?? []).map((ct: any) => ct.tags?.name).filter(Boolean),
-    excerpt: bodyMarkdown ? bodyMarkdown.slice(0, 220) : repo?.description ?? null,
+    // Repo cards lead with the GitHub description, falling back to the note.
+    excerpt: repo
+      ? (repo.description ?? repo.note ?? null)
+      : bodyMarkdown
+        ? bodyMarkdown.slice(0, 220)
+        : null,
+    description: project?.description ?? repo?.description ?? null,
+    note: repo?.note ?? null,
     status: project?.status ?? question?.status ?? null,
     stars: repo?.stars ?? null,
     language: repo?.primary_language ?? null,
@@ -75,17 +86,33 @@ function normalize(row: any): FeedItem {
   };
 }
 
-export async function fetchFeed(opts: { tag?: string; kind?: ContentKind; limit?: number; offset?: number } = {}) {
-  const { tag, kind, limit = 20, offset = 0 } = opts;
+export async function fetchFeed(
+  opts: {
+    tag?: string;
+    kind?: ContentKind;
+    authorId?: string;
+    /** Include unpublished posts (RLS still limits them to their author). */
+    includeDrafts?: boolean;
+    limit?: number;
+    offset?: number;
+  } = {},
+) {
+  const { tag, kind, authorId, includeDrafts = false, limit = 20, offset = 0 } = opts;
+
+  // `tag_filter` is a second, inner-joined embed used only for filtering, so
+  // the regular `content_tags` embed still returns every tag of each item.
+  const select = tag ? `${FEED_SELECT}, tag_filter:content_tags!inner ( tags!inner ( name ) )` : FEED_SELECT;
 
   let query = supabase
     .from("content_items")
-    .select(FEED_SELECT)
+    .select(select)
     .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
 
   if (kind) query = query.eq("kind", kind);
-  if (tag) query = query.eq("content_tags.tags.name", tag);
+  if (authorId) query = query.eq("author_id", authorId);
+  if (!includeDrafts) query = query.eq("is_draft", false);
+  if (tag) query = query.eq("tag_filter.tags.name", tag);
 
   const { data, error } = await query;
   if (error) throw error;
@@ -103,7 +130,8 @@ export async function searchContent(q: string, opts: { kind?: ContentKind; limit
   let query = supabase
     .from("content_items")
     .select(FEED_SELECT)
-    .ilike("title", `%${q}%`)
+    .ilike("title", `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
+    .eq("is_draft", false)
     .order("created_at", { ascending: false })
     .limit(limit);
   if (kind) query = query.eq("kind", kind);
@@ -117,18 +145,58 @@ async function attachTags(contentId: string, tagNames: string[]) {
   if (names.length === 0) return;
 
   for (const name of names) {
-    const slug = name.replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-    const { data: tag, error: upsertError } = await supabase
-      .from("tags")
-      .upsert({ name, slug }, { onConflict: "name" })
-      .select("id")
-      .single();
-    if (upsertError) throw upsertError;
-
+    const tagId = await getOrCreateTag(name);
     const { error: linkError } = await supabase
       .from("content_tags")
-      .insert({ content_id: contentId, tag_id: tag.id });
+      .insert({ content_id: contentId, tag_id: tagId });
     if (linkError) throw linkError;
+  }
+}
+
+function slugify(name: string) {
+  const slug = name
+    .replace(/#/g, "-sharp")
+    .replace(/\+/g, "-plus")
+    .replace(/\./g, "-dot")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+  return slug || "tag";
+}
+
+async function findTagId(name: string) {
+  const { data, error } = await supabase.from("tags").select("id").eq("name", name).maybeSingle();
+  if (error) throw error;
+  return (data?.id as string | undefined) ?? null;
+}
+
+/**
+ * Look the tag up first and insert only when missing. (An `upsert` would need
+ * an UPDATE policy on `tags`, which users deliberately don't have.)
+ */
+export async function getOrCreateTag(name: string): Promise<string> {
+  const existing = await findTagId(name);
+  if (existing) return existing;
+
+  const baseSlug = slugify(name);
+  for (const slug of [baseSlug, `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`]) {
+    const { data, error } = await supabase.from("tags").insert({ name, slug }).select("id").single();
+    if (!error) return data.id as string;
+    if (error.code !== "23505") throw error;
+    // Unique violation: either someone created the same name concurrently,
+    // or a different name produced the same slug — retry with a suffix.
+    const raced = await findTagId(name);
+    if (raced) return raced;
+  }
+  throw new Error(`Không tạo được tag "${name}"`);
+}
+
+/** Runs the type-specific inserts; removes the parent row if they fail. */
+async function withCleanup(id: string, fn: () => Promise<void>) {
+  try {
+    await fn();
+  } catch (err) {
+    await supabase.from("content_items").delete().eq("id", id);
+    throw err;
   }
 }
 
@@ -138,10 +206,10 @@ async function replaceTags(contentId: string, tagNames: string[]) {
   await attachTags(contentId, tagNames);
 }
 
-async function createContentItem(authorId: string, kind: ContentKind, title: string) {
+async function createContentItem(authorId: string, kind: ContentKind, title: string, isDraft = false) {
   const { data, error } = await supabase
     .from("content_items")
-    .insert({ author_id: authorId, kind, title })
+    .insert({ author_id: authorId, kind, title, is_draft: isDraft })
     .select("id")
     .single();
   if (error) throw error;
@@ -155,17 +223,17 @@ export async function createPost(input: {
   tags: string[];
   published: boolean;
 }) {
-  const id = await createContentItem(input.authorId, "post", input.title);
-  const { error } = await supabase
-    .from("posts")
-    .insert({
+  const id = await createContentItem(input.authorId, "post", input.title, !input.published);
+  await withCleanup(id, async () => {
+    const { error } = await supabase.from("posts").insert({
       id,
       body_markdown: input.bodyMarkdown,
       published: input.published,
       published_at: input.published ? new Date().toISOString() : null,
     });
-  if (error) throw error;
-  await attachTags(id, input.tags);
+    if (error) throw error;
+    await attachTags(id, input.tags);
+  });
   return id;
 }
 
@@ -179,23 +247,27 @@ export async function createProject(input: {
   tags: string[];
 }) {
   const id = await createContentItem(input.authorId, "project", input.title);
-  const { error } = await supabase.from("projects").insert({
-    id,
-    description: input.description,
-    status: input.status,
-    repo_url: input.repoUrl || null,
-    demo_url: input.demoUrl || null,
+  await withCleanup(id, async () => {
+    const { error } = await supabase.from("projects").insert({
+      id,
+      description: input.description,
+      status: input.status,
+      repo_url: input.repoUrl || null,
+      demo_url: input.demoUrl || null,
+    });
+    if (error) throw error;
+    await attachTags(id, input.tags);
   });
-  if (error) throw error;
-  await attachTags(id, input.tags);
   return id;
 }
 
 export async function createQuestion(input: { authorId: string; title: string; bodyMarkdown: string; tags: string[] }) {
   const id = await createContentItem(input.authorId, "question", input.title);
-  const { error } = await supabase.from("questions").insert({ id, body_markdown: input.bodyMarkdown });
-  if (error) throw error;
-  await attachTags(id, input.tags);
+  await withCleanup(id, async () => {
+    const { error } = await supabase.from("questions").insert({ id, body_markdown: input.bodyMarkdown });
+    if (error) throw error;
+    await attachTags(id, input.tags);
+  });
   return id;
 }
 
@@ -211,31 +283,36 @@ export async function createRepo(input: {
   note: string;
 }) {
   const id = await createContentItem(input.authorId, "repo", input.title);
-  const { error } = await supabase.from("repos").insert({
-    id,
-    github_url: input.githubUrl,
-    owner: input.owner,
-    name: input.name,
-    description: input.description || null,
-    stars: input.stars ?? 0,
-    primary_language: input.primaryLanguage || null,
-    note: input.note,
+  await withCleanup(id, async () => {
+    const { error } = await supabase.from("repos").insert({
+      id,
+      github_url: input.githubUrl,
+      owner: input.owner,
+      name: input.name,
+      description: input.description || null,
+      stars: input.stars ?? 0,
+      primary_language: input.primaryLanguage || null,
+      note: input.note,
+    });
+    if (error) throw error;
   });
-  if (error) throw error;
   return id;
 }
 
-export async function updatePost(id: string, input: { title: string; bodyMarkdown: string; tags: string[]; published: boolean }) {
-  const { error: contentError } = await supabase.from("content_items").update({ title: input.title }).eq("id", id);
-  if (contentError) throw contentError;
-  const { error: postError } = await supabase
-    .from("posts")
-    .update({
-      body_markdown: input.bodyMarkdown,
-      published: input.published,
-      published_at: input.published ? new Date().toISOString() : null,
-    })
+export async function updatePost(
+  id: string,
+  input: { title: string; bodyMarkdown: string; tags: string[]; published: boolean; wasPublished: boolean },
+) {
+  const { error: contentError } = await supabase
+    .from("content_items")
+    .update({ title: input.title, is_draft: !input.published })
     .eq("id", id);
+  if (contentError) throw contentError;
+  const update: Record<string, unknown> = { body_markdown: input.bodyMarkdown, published: input.published };
+  // Only stamp published_at on the draft → published transition, not every edit.
+  if (input.published && !input.wasPublished) update.published_at = new Date().toISOString();
+  if (!input.published) update.published_at = null;
+  const { error: postError } = await supabase.from("posts").update(update).eq("id", id);
   if (postError) throw postError;
   await replaceTags(id, input.tags);
 }
@@ -255,8 +332,7 @@ export async function updateProject(
   if (contentError) throw contentError;
   const { error: projectError } = await supabase
     .from("projects")
-    .upsert({
-      id,
+    .update({
       description: input.description,
       status: input.status,
       repo_url: input.repoUrl || null,
@@ -340,24 +416,13 @@ export async function addComment(contentId: string, authorId: string, body: stri
   if (error) throw error;
 }
 
+/**
+ * Atomic, server-checked: the `accept_answer` function verifies the caller
+ * asked the question and updates comments + question status in one transaction.
+ */
 export async function markAcceptedAnswer(questionId: string, commentId: string) {
-  const { error: resetError } = await supabase
-    .from("comments")
-    .update({ is_accepted_answer: false })
-    .eq("content_id", questionId);
-  if (resetError) throw resetError;
-
-  const { error: acceptError } = await supabase
-    .from("comments")
-    .update({ is_accepted_answer: true })
-    .eq("id", commentId);
-  if (acceptError) throw acceptError;
-
-  const { error: statusError } = await supabase
-    .from("questions")
-    .update({ status: "resolved", accepted_comment_id: commentId })
-    .eq("id", questionId);
-  if (statusError) throw statusError;
+  const { error } = await supabase.rpc("accept_answer", { p_question: questionId, p_comment: commentId });
+  if (error) throw error;
 }
 
 export async function fetchLikeCount(contentId: string) {

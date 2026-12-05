@@ -42,11 +42,13 @@ export function Profile() {
         setProfile(p);
         if (p) {
           setPageMetadata(`@${p.username}`, p.bio ?? `Profile của @${p.username} trên DevNest`);
+          // includeDrafts: RLS only returns drafts to their author, so other
+          // visitors still see published content only.
           const [feed, count] = await Promise.all([
-            fetchFeed({ limit: 100 }),
+            fetchFeed({ authorId: p.id, includeDrafts: true, limit: 100 }),
             fetchFollowerCount(p.id),
           ]);
-          setItems(feed.filter((item) => item.author?.id === p.id));
+          setItems(feed);
           setFollowerCount(count);
 
           // Phase 2: Load GitHub Pinned Repos & Activity
