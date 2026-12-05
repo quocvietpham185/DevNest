@@ -1,63 +1,49 @@
 # DevNest
 
-Nền tảng cộng đồng cho developer — blog kỹ thuật, project showcase, và chia sẻ repo hay, trong một feed và một cộng đồng duy nhất.
+Nền tảng cộng đồng chia sẻ kiến thức lập trình, dự án cá nhân, hỏi đáp (Q&A) và kho lưu trữ GitHub dành cho lập trình viên.
 
-Xem [PRD.md](./PRD.md) cho tầm nhìn/scope và [FEATURES.md](./FEATURES.md) cho roadmap tính năng.
+## Kiến trúc & Công nghệ
 
-## Tech stack
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, `react-markdown` + `rehype-highlight`
+- **Backend:** Node.js, Express, TypeScript
+- **Database & Auth:** Supabase (PostgreSQL, Row Level Security, Auth Email/Password + GitHub OAuth, Storage)
+- **AI Integration (Phase 3):** Gemini API (kèm extractive/keyword fallback khi chạy local)
 
-- **`client/`** — React 19 + Vite + TypeScript + Tailwind CSS + React Router
-- **`server/`** — Node.js + Express + TypeScript
-- **Supabase** — Postgres, Auth (GitHub OAuth), Storage — dùng trực tiếp từ `client` (RLS bảo vệ dữ liệu)
-- **Octokit** (trong `server`) — gọi GitHub API để lấy metadata repo, giữ `GITHUB_TOKEN` phía server thay vì lộ ra browser
+## Tính năng đã hoàn thành
 
-Lý do chọn stack này: xem PRD.md mục 5.
+### Phase 1 — MVP
+- **Auth & Profile:** Đăng ký/đăng nhập Email & GitHub OAuth, Onboarding chọn 3–5 tag quan tâm, trang Profile công khai & chỉnh sửa thông tin.
+- **Nội dung đa dạng:** Blog Markdown (xem trước song song, upload ảnh Supabase Storage, syntax highlighting, copy code, thanh tiến trình đọc), Project Showcase, Q&A (đánh dấu Best Answer), Chia sẻ GitHub Repo.
+- **Khám phá & Tương tác:** Feed phân trang, lọc theo tag, tìm kiếm theo loại nội dung, Like, Bookmark, Follow user/tag, Dark Mode.
+- **Quản trị:** Báo cáo nội dung, trang `/admin`, khóa tài khoản vi phạm bằng RLS.
 
-## Cấu trúc thư mục
+### Phase 2 — GitHub Integration
+- Đồng bộ thông tin GitHub Profile, Pinned Repos & Activity timeline.
+- Xem README trực tiếp trong app với syntax highlighting.
+- Hàng đợi xử lý Rate-limit (`rateLimitQueue.ts`) với exponential backoff & TTL cache.
+- GitHub Webhook (`/api/github/webhook`) xác thực HMAC-SHA256 và `sitemap.xml` động.
 
-```
-client/            React (Vite) — SPA
-  src/
-    components/    Navbar, ...
-    pages/         Home (feed), ShareRepo
-    hooks/         useSession (Supabase auth state)
-    lib/           supabaseClient.ts, api.ts (gọi server)
-server/            Node.js + Express — API
-  src/
-    routes/repos.ts   POST /api/repos/lookup — proxy GitHub API (Octokit)
-    lib/github.ts     Wrapper Octokit
-    index.ts          Express app
-supabase/
-  schema.sql       Schema Postgres: profiles, content_items, posts,
-                   projects, repos, tags, likes, comments, bookmarks, follows
-```
+### Phase 3 — AI & Developer Intelligence
+- **AI tóm tắt README:** `POST /api/ai/summarize` + nút **Tóm tắt bằng AI** trên trang chi tiết Repo.
+- **AI gợi ý Tag tự động:** `POST /api/ai/suggest-tags` + nút **AI gợi ý tag** khi soạn bài.
+- **AI hỗ trợ viết Documentation:** `POST /api/ai/assist-doc` + nút **AI tạo dàn ý** trong Markdown Editor.
 
-## Bắt đầu
+> Chi tiết bằng chứng áp dụng AI xem tại [docs/AI_USAGE.md](./docs/AI_USAGE.md).
 
-### 1. Cài dependency (workspaces — cài một lần ở root)
+## Hướng dẫn chạy Local
 
 ```bash
+# 1. Cài đặt dependencies
 npm install
+
+# 2. Cấu hình biến môi trường (.env cho server và client)
+# server/.env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY (tùy chọn)
+# client/.env: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_API_BASE_URL
+
+# 3. Build toàn bộ dự án
+npm run build
+
+# 4. Chạy dev server & client
+npm run dev -w server
+npm run dev -w client
 ```
-
-### 2. Tạo project Supabase
-
-1. Tạo project mới tại [supabase.com](https://supabase.com).
-2. Bật GitHub làm OAuth provider: **Authentication → Providers → GitHub**.
-3. Áp schema: mở **SQL Editor**, dán nội dung [`supabase/schema.sql`](./supabase/schema.sql) và chạy — hoặc `npx supabase db push` nếu dùng Supabase CLI.
-   - **Tạo admin đầu tiên**: đăng ký một tài khoản bình thường trên app, rồi chạy trong SQL Editor `update public.profiles set role = 'admin' where username = '<username của bạn>';`. Sau đó admin này cấp/gỡ quyền cho người khác ngay trong trang `/admin` → Người dùng. Cột `role` không thể tự sửa từ client (đã chặn bằng column-level grant).
-   - DB đã tạo từ schema cũ: chạy thêm [`supabase/migrations/ban_accounts.sql`](./supabase/migrations/ban_accounts.sql) (cần có sẵn phần admin) để bật tính năng khóa tài khoản.
-4. Copy `client/.env.example` → `client/.env.local`, điền `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY` từ **Project Settings → API**.
-5. Copy `server/.env.example` → `server/.env`. (Tuỳ chọn) thêm `GITHUB_TOKEN` (personal access token) để nâng rate limit khi fetch metadata repo — xem PRD.md mục 6.
-
-### 3. Chạy dev server
-
-```bash
-npm run dev
-```
-
-Lệnh này chạy song song `server` (http://localhost:4000) và `client` (http://localhost:5173).
-
-## Trạng thái
-
-Scaffold ban đầu — theo Phase 1 (MVP) trong [FEATURES.md](./FEATURES.md). Đã có: đăng nhập GitHub (Supabase Auth), feed placeholder, và trang "Share repo" gọi thật vào backend Express → GitHub API. Chưa có: blog editor, project showcase, lưu dữ liệu vào Postgres — xem mục "Bước tiếp theo" trong PRD.md.
