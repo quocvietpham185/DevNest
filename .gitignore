@@ -27,3 +27,7 @@ skills-lock.json
 
 # typescript
 *.tsbuildinfo
+
+# browser tests
+playwright-report/
+test-results/
