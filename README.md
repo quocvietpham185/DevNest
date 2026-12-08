@@ -18,7 +18,9 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features</a> ·
   <a href="#architecture">Architecture</a> ·
-  <a href="#demo-walkthrough">Demo walkthrough</a>
+  <a href="#demo-walkthrough">Demo walkthrough</a> ·
+  <a href="./docs/ARCHITECTURE.md">System design</a> ·
+  <a href="./docs/AI_USAGE.md">AI usage &amp; evidence</a>
 </p>
 
 ---
@@ -51,7 +53,8 @@ These screenshots show DevNest running locally with sample posts, projects, and 
 | 🚀 **Project showcase** | Describe a project, set its status, and link to its source code and live demo. |
 | 💬 **Developer Q&A** | Ask a tagged question, reply in the discussion, and accept an answer as the question author. |
 | 📦 **Repository sharing** | Share a public GitHub repository, preview its README, and view cached metadata. |
-| 🧭 **Discovery and engagement** | Browse the feed, filter by tag, search across content types, comment, like, bookmark, and follow people or tags. |
+| 🧭 **Discovery and engagement** | Browse the feed, filter by content type, tag, or followed topics, run PostgreSQL full-text search, comment, like, bookmark, toggle dark mode, and follow people or tags. |
+| ✨ **AI developer assistant** | Summarize GitHub READMEs, suggest technical tags, and generate Markdown outlines via Gemini API with deterministic local fallbacks. See [AI usage &amp; evidence](./docs/AI_USAGE.md). |
 | 🛡️ **Accounts and moderation** | Sign in with email and password or GitHub OAuth, manage your profile, and report content. Admins can review reports, remove content, and manage accounts. |
 
 ## Architecture
@@ -59,21 +62,24 @@ These screenshots show DevNest running locally with sample posts, projects, and 
 ```mermaid
 flowchart LR
     Client["React client"] -->|Auth, content and uploads| Supabase["Supabase Auth, Postgres and Storage"]
-    Client -->|Repository and profile requests| API["Express API"]
+    Client -->|Repository, profile and AI requests| API["Express API"]
     API -->|Cache and profile updates| Supabase
     API -->|Octokit| GitHub["GitHub API"]
+    API -->|Summarization, tags & outlines| Gemini["Google Gemini API"]
 ```
 
 - **Frontend** uses React, Vite, TypeScript, Tailwind CSS, and React Router. It reads and writes community data through Supabase.
-- **Backend** uses Express, TypeScript, and Octokit for GitHub lookups, repository refreshes, profile synchronization, and webhook handling. GitHub API credentials stay on the server.
+- **Backend** uses Express, TypeScript, and Octokit for GitHub lookups, repository refreshes, profile synchronization, webhook handling, and Gemini AI endpoints. API keys and secrets stay on the server.
 - **Database** uses a shared `content_items` table for feed entries and links each item to a type-specific record. PostgreSQL full-text search uses a GIN index on the shared table. Row-level security governs access to community data.
 
 | Path | Purpose |
 | --- | --- |
 | [`client/`](./client/) | Pages, UI components, and browser-side data access |
-| [`server/`](./server/) | HTTP API and GitHub integration |
+| [`server/`](./server/) | HTTP API, GitHub integration, AI routes, unit tests, and AI evaluation |
 | [`supabase/schema.sql`](./supabase/schema.sql) | Database schema for a new Supabase project |
 | [`supabase/migrations/`](./supabase/migrations/) | SQL upgrades for existing databases |
+| [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) | Full ERD, sequence diagrams, RLS design, and REST API specification |
+| [`docs/AI_USAGE.md`](./docs/AI_USAGE.md) | Prompt engineering log, AI critique/verification record, and team roles |
 
 ## Quick start
 
@@ -107,8 +113,10 @@ Copy [`client/.env.example`](./client/.env.example) to `client/.env.local` and [
 | `server/.env` | `SERVER_PORT` | Defaults to `4000` |
 | `server/.env` | `GITHUB_TOKEN` | Optional token for authenticated GitHub API requests |
 | `server/.env` | `GITHUB_WEBHOOK_SECRET` | Required when receiving GitHub webhooks at `POST /api/github/webhook` |
+| `server/.env` | `GEMINI_API_KEY` | Optional Google Gemini API key for live AI summaries, tag suggestions, and outlines (falls back cleanly when unset) |
+| `server/.env` | `GEMINI_MODEL` | Optional Gemini model override (defaults to `gemini-3.6-flash`) |
 
-Keep the service-role key, GitHub token, and webhook secret in `server/.env`.
+Keep the service-role key, GitHub token, webhook secret, and Gemini key in `server/.env`.
 
 ### 4. Run the app
 
@@ -146,5 +154,15 @@ where username = '<your-devnest-username>';
 | `npm run dev` | Express and Vite development servers |
 | `npm run build` | TypeScript compilation and production builds for both workspaces |
 | `npm run lint` | Client lint checks with Oxlint |
+| `npm test` | Express HTTP API unit & integration tests (`server/test/api.test.ts`) |
+| `npm run eval:ai` | Reproducible local evaluation of AI endpoints (add `-- --live` to evaluate with `GEMINI_API_KEY`) |
+| `npm run test:e2e` | Playwright browser end-to-end tests (`e2e/local-demo.spec.ts`) |
 
-For project background and future scope, see the [Product Requirements Document](./PRD.md) and [Feature Roadmap](./FEATURES.md).
+## Team & documentation
+
+| Member (GitHub) | Primary ownership |
+| --- | --- |
+| **Phạm Quốc Việt** (`quocvietpham185`) | Frontend UI/UX, feed/search/onboarding/dark mode, moderation & admin dashboard, architecture & AI docs |
+| **Nguyễn Quốc Viễn** (`quocvien0123`) | Backend Express API, Supabase schema & RLS security, Phase 2 GitHub sync/webhooks, Gemini live eval & CI/E2E |
+
+For detailed system design, AI prompt engineering logs, and product specs, see [System Architecture](./docs/ARCHITECTURE.md), [AI Usage & Evidence](./docs/AI_USAGE.md), the [Product Requirements Document](./PRD.md), and the [Feature Roadmap](./FEATURES.md).
