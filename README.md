@@ -1,82 +1,133 @@
-# DevNest
+<p align="center">
+  <img src="./docs/readme/devnest.svg" width="64" height="64" alt="">
+</p>
 
-Nền tảng cộng đồng chia sẻ kiến thức lập trình, dự án cá nhân, hỏi đáp (Q&A) và kho lưu trữ GitHub dành cho lập trình viên.
+<h1 align="center">DevNest</h1>
 
-## Kiến trúc & Công nghệ
+<p align="center"><strong>A developer community for sharing what you build and learning from others.</strong></p>
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, `react-markdown` + `rehype-highlight`
-- **Backend:** Node.js, Express, TypeScript
-- **Database & Auth:** Supabase (PostgreSQL, Row Level Security, Auth Email/Password + GitHub OAuth, Storage)
-- **AI Integration (Phase 3):** Gemini API (kèm extractive/keyword fallback khi chạy local)
+<p align="center">
+  <a href="./client/"><img src="./docs/readme/frontend.svg" width="122" height="32" alt="Frontend · React and Vite"></a>
+  <a href="./server/"><img src="./docs/readme/backend.svg" width="143" height="32" alt="Backend · Node.js and Express"></a>
+  <a href="./supabase/"><img src="./docs/readme/database.svg" width="108" height="32" alt="Database and authentication · Supabase"></a>
+  <a href="./server/src/routes/github.ts"><img src="./docs/readme/github.svg" width="113" height="32" alt="Integration · GitHub API"></a>
+</p>
 
-## Tính năng đã hoàn thành
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#demo-walkthrough">Demo walkthrough</a>
+</p>
 
-### Phase 1 — MVP
-- **Auth & Profile:** Đăng ký/đăng nhập Email & GitHub OAuth, Onboarding chọn 3–5 tag quan tâm, trang Profile công khai & chỉnh sửa thông tin.
-- **Nội dung đa dạng:** Blog Markdown (xem trước song song, upload ảnh Supabase Storage, syntax highlighting, copy code, thanh tiến trình đọc), Project Showcase, Q&A (đánh dấu Best Answer), Chia sẻ GitHub Repo.
-- **Khám phá & Tương tác:** Feed phân trang, lọc theo tag, tìm kiếm theo loại nội dung, Like, Bookmark, Follow user/tag, Dark Mode.
-- **Quản trị:** Báo cáo nội dung, trang `/admin`, khóa tài khoản vi phạm bằng RLS.
+---
 
-### Phase 2 — GitHub Integration
-- Đồng bộ thông tin GitHub Profile, Pinned Repos & Activity timeline.
-- Xem README trực tiếp trong app với syntax highlighting.
-- Hàng đợi xử lý Rate-limit (`rateLimitQueue.ts`) với exponential backoff & TTL cache.
-- GitHub Webhook (`/api/github/webhook`) xác thực HMAC-SHA256 và `sitemap.xml` động.
+## Overview
 
-### Phase 3 — AI & Developer Intelligence
-- **AI tóm tắt README:** `POST /api/ai/summarize` + nút **Tóm tắt bằng AI** trên trang chi tiết Repo.
-- **AI gợi ý Tag tự động:** `POST /api/ai/suggest-tags` + nút **AI gợi ý tag** khi soạn bài.
-- **AI hỗ trợ viết Documentation:** `POST /api/ai/assist-doc` + nút **AI tạo dàn ý** trong Markdown Editor.
+Developers often share write-ups, questions, projects, and useful repositories in different places. DevNest brings those four types of content into a single searchable feed. Tags connect related work, and each content type has its own publishing form and detail page. The app interface is primarily in Vietnamese.
 
-> Chi tiết bằng chứng áp dụng AI xem tại [docs/AI_USAGE.md](./docs/AI_USAGE.md).
+## Features
 
-## Hướng dẫn chạy Local
+| Feature | What you can do |
+| --- | --- |
+| ✍️ **Technical blog** | Write Markdown posts, save drafts, and publish articles with syntax-highlighted code blocks. Configure Supabase Storage to upload images from the editor. |
+| 🚀 **Project showcase** | Describe a project, set its status, and link to its source code and live demo. |
+| 💬 **Developer Q&A** | Ask a tagged question, reply in the discussion, and accept an answer as the question author. |
+| 📦 **Repository sharing** | Share a public GitHub repository, preview its README, and view cached metadata. |
+| 🧭 **Discovery and engagement** | Browse the feed, filter by tag, search across content types, comment, like, bookmark, and follow people or tags. |
+| 🛡️ **Accounts and moderation** | Sign in with email and password or GitHub OAuth, manage your profile, and report content. Admins can review reports, remove content, and manage accounts. |
 
-### 1. Cài đặt dependencies
+## Architecture
 
-Dùng Node.js 24 hoặc Node.js 22.12 trở lên trong dòng 22. Chạy các lệnh từ thư mục gốc.
+```mermaid
+flowchart LR
+    Client["React client"] -->|Auth, content and uploads| Supabase["Supabase Auth, Postgres and Storage"]
+    Client -->|Repository and profile requests| API["Express API"]
+    API -->|Cache and profile updates| Supabase
+    API -->|Octokit| GitHub["GitHub API"]
+```
+
+- **Frontend** uses React, Vite, TypeScript, Tailwind CSS, and React Router. It reads and writes community data through Supabase.
+- **Backend** uses Express, TypeScript, and Octokit for GitHub lookups, repository refreshes, profile synchronization, and webhook handling. GitHub API credentials stay on the server.
+- **Database** uses a shared `content_items` table for feed entries and links each item to a type-specific record. PostgreSQL full-text search uses a GIN index on the shared table. Row-level security governs access to community data.
+
+| Path | Purpose |
+| --- | --- |
+| [`client/`](./client/) | Pages, UI components, and browser-side data access |
+| [`server/`](./server/) | HTTP API and GitHub integration |
+| [`supabase/schema.sql`](./supabase/schema.sql) | Database schema for a new Supabase project |
+| [`supabase/migrations/`](./supabase/migrations/) | SQL upgrades for existing databases |
+
+## Quick start
+
+You'll need **Node.js 22.12 or later**, npm, and a Supabase project. Run the commands below from the repository root.
+
+### 1. Install dependencies
 
 ```sh
 npm ci
 ```
 
-### 2. Khởi tạo Supabase
+### 2. Set up Supabase
 
-1. Tạo dự án Supabase và chạy [schema đầy đủ](./supabase/schema.sql) trong SQL Editor. Với database DevNest cũ chưa có bản cập nhật ngày 15/11, dùng [migration cập nhật](./supabase/migrations/2026_11_15_security_fixes.sql).
-2. Bật đăng nhập bằng email và đặt Site URL của Supabase Auth thành `http://localhost:5173`. Để thử GitHub OAuth, bật provider GitHub và điền thông tin OAuth app như Supabase hướng dẫn.
-3. Để thử tải ảnh, tạo Storage bucket công khai tên `post-images`. Cấp quyền `INSERT`, `SELECT` và `UPDATE` trong bucket cho người dùng đã đăng nhập, giới hạn theo thư mục `<user-id>/` của họ.
+1. In the SQL Editor of a new Supabase project, run [`supabase/schema.sql`](./supabase/schema.sql). For a database already initialized with an older DevNest schema, use the [November 15 catch-up migration](./supabase/migrations/2026_11_15_security_fixes.sql).
+2. Enable the Email provider for password-based sign-in. For local development, set the Auth **Site URL** to `http://localhost:5173`. [Supabase redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls)
+3. To enable GitHub sign-in, register a GitHub OAuth app with the callback URL shown in Supabase's GitHub provider settings. Enter the OAuth app's client ID and secret in Supabase. [Supabase GitHub sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-github)
+4. To enable editor image uploads, create a public Storage bucket named `post-images`. Configure `INSERT`, `SELECT`, and `UPDATE` policies on `storage.objects` for authenticated users, scoped to that bucket and each user's own directory (`<user-id>/`). The editor uses upsert and embeds the public image URL. [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
 
-### 3. Điền biến môi trường
+### 3. Configure environment variables
 
-Sao chép [client/.env.example](./client/.env.example) sang `client/.env.local` và [server/.env.example](./server/.env.example) sang `server/.env`.
+Copy [`client/.env.example`](./client/.env.example) to `client/.env.local` and [`server/.env.example`](./server/.env.example) to `server/.env`. Use the same Supabase project on both sides.
 
-| Tệp | Biến | Giá trị |
+| File | Variable | Value |
 | --- | --- | --- |
-| `client/.env.local` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | URL và anon key của dự án Supabase |
-| `client/.env.local` | `VITE_API_BASE_URL` | Địa chỉ Express, mặc định `http://localhost:4000` |
-| `server/.env` | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Cùng dự án Supabase với client. Service role key dùng cho các tác vụ ghi của API. |
-| `server/.env` | `GEMINI_API_KEY`, `GEMINI_MODEL` | Tùy chọn. Dùng khóa Gemini để tạo đầu ra thật, model mặc định là `gemini-3.6-flash`. |
+| `client/.env.local` | `VITE_SUPABASE_URL` | Supabase project URL |
+| `client/.env.local` | `VITE_SUPABASE_ANON_KEY` | Supabase public anon key |
+| `client/.env.local` | `VITE_API_BASE_URL` | Defaults to `http://localhost:4000` |
+| `server/.env` | `SUPABASE_URL` | Supabase project URL |
+| `server/.env` | `SUPABASE_SERVICE_ROLE_KEY` | Server-only key for repository refreshes and GitHub profile updates |
+| `server/.env` | `CLIENT_ORIGIN` | Defaults to `http://localhost:5173`. Match the browser origin if you change the frontend port. |
+| `server/.env` | `SERVER_PORT` | Defaults to `4000` |
+| `server/.env` | `GITHUB_TOKEN` | Optional token for authenticated GitHub API requests |
+| `server/.env` | `GITHUB_WEBHOOK_SECRET` | Required when receiving GitHub webhooks at `POST /api/github/webhook` |
 
-Giữ service role key, Gemini key và tùy chọn `GITHUB_TOKEN` hoặc `GITHUB_WEBHOOK_SECRET` trong `server/.env`.
+Keep the service-role key, GitHub token, and webhook secret in `server/.env`.
 
-### 4. Chạy và kiểm thử
+### 4. Run the app
 
 ```sh
 npm run dev
 ```
 
-Mở [DevNest](http://localhost:5173/) và kiểm tra [API health](http://localhost:4000/api/health) trả về `{"status":"ok"}`. Nếu Node trên Windows báo lỗi chuỗi chứng chỉ khi gọi GitHub hoặc Supabase, bật kho chứng chỉ của Windows cho phiên PowerShell hiện tại bằng `$env:NODE_USE_SYSTEM_CA = '1'` rồi chạy lại lệnh.
+Open [DevNest](http://localhost:5173). The [API health endpoint](http://localhost:4000/api/health) should return `{"status":"ok"}` once Express is listening.
 
-| Lệnh | Nội dung kiểm tra |
+## Demo walkthrough
+
+1. **Publish and discover.** Sign in, create a tagged Markdown post at `/blog/new`, and save it as a draft. In a signed-out browser, check that the draft stays out of the feed. As the author, edit and publish it from the post detail page, then find it by tag or through `/search`.
+2. **Showcase a project.** Go to `/projects/new`, add a title, project status, and repository or demo links, then open the published detail page.
+3. **Ask and answer.** Create a question at `/questions/new`. Reply from a second account, then return to the question author's account and accept the answer.
+4. **Share a repository.** Go to `/share-repo`, look up a public GitHub URL, and publish the result. Open its detail page from `/repos` and inspect the metadata and README.
+5. **Review a report.** Report a demo item as a member, then sign in as an admin and review it at `/admin`.
+
+<details>
+<summary>Set up the first admin for the moderation demo</summary>
+
+Register a demo account, then run the following in the Supabase SQL Editor using the account's DevNest username.
+
+```sql
+update public.profiles
+set role = 'admin'
+where username = '<your-devnest-username>';
+```
+
+</details>
+
+## Development checks
+
+| Command | What it runs |
 | --- | --- |
-| `npm run lint` | Kiểm tra mã frontend bằng Oxlint |
-| `npm test` | Kiểm tra API Express trên cổng tạm, gồm xác thực, GitHub webhook và nhánh Gemini hoặc dự phòng |
-| `npm run build` | Kiểm tra kiểu và tạo bản build của client và server |
+| `npm run dev` | Express and Vite development servers |
+| `npm run build` | TypeScript compilation and production builds for both workspaces |
+| `npm run lint` | Client lint checks with Oxlint |
 
-[GitHub Actions](./.github/workflows/ci.yml) chạy các bước này trên Node.js 22 và 24 khi mở hoặc cập nhật PR hay push lên `main`. Bộ test tự động dùng dữ liệu mô phỏng cho Gemini và chạy được khi thiếu khóa Supabase, GitHub và Gemini.
-
-### Kịch bản demo local
-
-1. Đăng nhập bằng tài khoản thử nghiệm, viết một bài Markdown và lưu nháp. Mở cửa sổ ẩn danh để kiểm tra bài nháp vắng khỏi feed. Xuất bản bài bằng tài khoản tác giả và tìm lại bằng tag.
-2. Chia sẻ một repo GitHub công khai, mở trang chi tiết, tải README và chọn **Tóm tắt bằng AI**. Kiểm tra nhãn **Tóm tắt bởi Gemini** và đối chiếu nội dung với README gốc.
-3. Khởi động lại dev server khi bỏ `GEMINI_API_KEY` khỏi môi trường thử nghiệm. Lặp lại bước 2 để kiểm tra nhãn **Tóm tắt bằng trích đoạn README**. Trong trình soạn bài, thử **AI gợi ý tag** và **AI tạo dàn ý** để kiểm tra thông báo cho nguồn dự phòng.
+For project background and future scope, see the [Product Requirements Document](./PRD.md) and [Feature Roadmap](./FEATURES.md).
