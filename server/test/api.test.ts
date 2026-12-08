@@ -148,3 +148,21 @@ test("provider errors return fallback data", async (t) => {
   assert.equal(response.status, 200);
   assert.equal((await response.json()).source, "extractive-fallback");
 });
+
+test("the default Gemini model uses minimal thinking and incomplete generations fall back", async (t) => {
+  useEnvironment(t, "GEMINI_API_KEY", "local-test-gemini-key");
+  useEnvironment(t, "GEMINI_MODEL");
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({
+    candidates: [{ finishReason: "MAX_TOKENS", content: { parts: [{ text: "An incomplete summary" }] } }],
+  }));
+  const response = await post("/api/ai/summarize", summaryInput);
+  assert.equal(response.status, 200);
+  const output = await response.json();
+  assert.equal(output.source, "extractive-fallback");
+  assert.doesNotMatch(output.summary, /incomplete summary/);
+  const [url, options] = fetchMock.mock.calls[0].arguments as unknown as [string, RequestInit];
+  const request = JSON.parse(options.body as string);
+  assert.match(url, /\/gemini-3\.6-flash:generateContent$/);
+  assert.deepEqual(request.generationConfig.thinkingConfig, { thinkingLevel: "MINIMAL" });
+  assert.equal(request.generationConfig.maxOutputTokens, 2048);
+});
