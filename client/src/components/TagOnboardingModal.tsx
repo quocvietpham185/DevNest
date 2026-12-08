@@ -116,9 +116,9 @@ function UserTagOnboarding({ userId }: { userId: string }) {
     try {
       await saveUserFollowedTags(userId, selectedTags);
       localStorage.setItem(`devnest_onboarded_${userId}`, "true");
+      window.dispatchEvent(new CustomEvent("devnest:followed-tags-updated", { detail: selectedTags }));
+      setSaving(false);
       setIsOpen(false);
-      // Optional reload or trigger feed refresh
-      window.location.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không lưu được chủ đề");
       setSaving(false);
