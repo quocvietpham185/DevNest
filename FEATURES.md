@@ -1,6 +1,6 @@
 # DevNest — Feature Roadmap
 
-> Kế hoạch tính năng chia theo giai đoạn, khớp [PRD.md](./PRD.md) v1.0. Phạm vi hiện tại chỉ build **Phase 1 (MVP)**; Phase 2-4 để tham khảo định hướng, chưa lên lịch cụ thể.
+> Kế hoạch tính năng chia theo giai đoạn, khớp [PRD.md](./PRD.md) v1.0. Hiện tại đã hoàn thành **Phase 1 (MVP)**, **Phase 2 (GitHub)** và **Phase 3 (AI)**; **Phase 4** là định hướng mở rộng dài hạn.
 
 | Giai đoạn | Mục tiêu |
 |---|---|
@@ -19,7 +19,7 @@
 - [x] Nếu đăng nhập qua GitHub: lấy avatar + username làm giá trị mặc định (không sync sâu thêm)
 - [x] Onboarding lần đầu: chọn 3–5 tag quan tâm (modal popup gợi ý chọn 3–5 chủ đề & đồng bộ vào `tag_follows`)
 - [x] Trang profile công khai: thông tin cơ bản + danh sách Blog/Project/Q&A/Repo đã đăng
-- [x] Trang chỉnh sửa profile (bio, avatar, website, skills)
+- [x] Trang chỉnh sửa profile (username, GitHub username & auto-sync, avatar URL, bio)
 - [x] Đăng xuất
 
 ### Blog (trọng tâm chính)
@@ -31,7 +31,7 @@
 - [x] Sửa / xoá bài viết đã đăng (có UI chỉnh sửa / xoá tại `/post/:id/edit`)
 
 ### Project Showcase
-- [x] Form tạo project: tên, mô tả, tech stack (tag), link repo, link demo, ảnh cover
+- [x] Form tạo project: tên, mô tả, tech stack (tag), link repo, link demo
 - [x] Trạng thái project: Đang phát triển / Hoàn thành / Tìm cộng tác viên
 - [x] Trang chi tiết project
 - [x] UI sửa / xoá project đã đăng (form sửa tại `/project/:id/edit` và nút xoá với xác nhận)
@@ -46,11 +46,11 @@
 ### Repo Share (đơn giản hoá)
 - [x] Dán link GitHub repo, tự nhập title/mô tả/ghi chú cá nhân
 - [x] Fetch nhẹ một lần lúc submit để gợi ý điền sẵn (tên, mô tả, stars, ngôn ngữ) — không bắt buộc, không chặn đăng bài nếu lỗi/timeout
-- [x] Ghi rõ trên UI "Dữ liệu tại thời điểm chia sẻ" (không cache/refresh)
+- [x] Hiển thị thông tin nguồn dữ liệu đồng bộ trên UI (đã nâng cấp lên hệ thống GitHub Cache & Sync ở Phase 2)
 
 ### Feed & Khám phá
 - [x] Trang chủ dạng feed: Mới nhất
-- [x] Lọc feed theo tag
+- [x] Lọc feed theo loại nội dung (`Blog / Project / Q&A / Repo`), theo tag và theo các chủ đề đang theo dõi (`tag_follows`)
 - [x] Feed phân biệt rõ 4 loại nội dung (blog/project/Q&A/repo)
 - [x] Pagination / tải thêm (feed tải theo từng trang 20 item)
 - [x] Empty state & error state
