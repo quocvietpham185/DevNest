@@ -31,7 +31,17 @@ Tài liệu này tổng hợp đầy đủ các bằng chứng về việc **áp
 ---
 
 ## 3. Kiểm chứng chất lượng & Build
-Mọi thay đổi do AI hỗ trợ đều được nhóm kiểm tra lại bằng:
-- TypeScript compiler (`tsc -p tsconfig.json` cho server, `tsc -b` cho client).
-- Production bundle (`vite build`).
-- Linter (`oxlint`).
+
+### Ví dụ có thể kiểm tra lại trong repo
+
+| Giai đoạn | Yêu cầu đưa cho AI | Quyết định và cách kiểm chứng |
+| --- | --- | --- |
+| Thiết kế kiểm thử | Thiết lập CI và kiểm tra các luồng quan trọng khi chạy local. | Dùng HTTP thật tới Express và mô phỏng riêng phản hồi Gemini để CI chạy lặp lại mà không cần khóa. [Workflow](../.github/workflows/ci.yml) · [Test API](../server/test/api.test.ts) |
+| Triển khai | Cập nhật Gemini và làm rõ khi app chuyển sang dự phòng. | Đặt model trong cấu hình server, giới hạn thời gian chờ và giữ trường `source`. Test xác nhận phản hồi Gemini mô phỏng, lỗi từ nhà cung cấp và trường hợp thiếu khóa. [Mã xử lý AI](../server/src/routes/ai.ts) · [Giao diện kết quả](../client/src/pages/RepoDetail.tsx) |
+| Bàn giao | Cho phép người chấm chạy và kiểm chứng tại localhost. | Ghi rõ cách khởi tạo Supabase, cấu hình biến môi trường và thử cả chế độ Gemini lẫn dự phòng. [Hướng dẫn chạy local](../README.md#hướng-dẫn-chạy-local) |
+
+Kiểm tra tự động gồm TypeScript, production build, Oxlint và test API. Test mô phỏng Gemini xác minh hợp đồng giữa ứng dụng và API. Chất lượng tóm tắt cần đánh giá riêng bằng README thực tế và khóa Gemini hợp lệ.
+
+### Phiếu kiểm chứng đầu ra Gemini
+
+Chọn 3 README thuộc các loại dự án khác nhau. Với mỗi README, ghi link repo, nguồn kết quả hiện trên giao diện, các ý chính đúng và chi tiết nào không có căn cứ trong README. Thử thêm một bài Markdown để xác nhận các tag liên quan và dàn ý có thể biên tập. Có thể dùng kịch bản trong README để lặp lại đối chiếu khi đổi model.
