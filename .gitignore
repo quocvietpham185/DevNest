@@ -29,5 +29,6 @@ skills-lock.json
 *.tsbuildinfo
 
 # browser tests
+client/.playwright-dist/
 playwright-report/
 test-results/
