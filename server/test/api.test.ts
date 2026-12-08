@@ -59,18 +59,20 @@ test("GitHub repository lookup requires a repository URL", async () => {
   assert.deepEqual(await response.json(), { error: "repoUrl is required" });
 });
 
-test("GitHub accepts a signed ping over the original JSON bytes", async (t) => {
+test("GitHub accepts signed pings on both supported webhook URLs", async (t) => {
   const secret = "local-test-webhook-secret";
   useEnvironment(t, "GITHUB_WEBHOOK_SECRET", secret);
   const body = '{ "zen": "Keep tests reproducible" }';
   const signature = createHmac("sha256", secret).update(body).digest("hex");
-  const response = await localFetch(`${origin}/api/github/webhook`, {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-github-event": "ping", "x-hub-signature-256": `sha256=${signature}` },
-    body,
-  });
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { message: "pong", zen: "Keep tests reproducible" });
+  for (const path of ["/api/github/webhook", "/api/github/webhook/"]) {
+    const response = await localFetch(`${origin}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-github-event": "ping", "x-hub-signature-256": `sha256=${signature}` },
+      body,
+    });
+    assert.equal(response.status, 200, path);
+    assert.deepEqual(await response.json(), { message: "pong", zen: "Keep tests reproducible" });
+  }
 });
 
 const summaryInput = {
