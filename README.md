@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="#app-screenshots">App screenshots</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features</a> ·
   <a href="#architecture">Architecture</a> ·
@@ -25,6 +26,22 @@
 ## Overview
 
 Developers often share write-ups, questions, projects, and useful repositories in different places. DevNest brings those four types of content into a single searchable feed. Tags connect related work, and each content type has its own publishing form and detail page. The app interface is primarily in Vietnamese.
+
+## App screenshots
+
+These screenshots show DevNest running locally with sample posts, projects, and discussions. Click an image to view it at full size.
+
+### Community feed
+
+[![DevNest home feed with a technical post, a project, a resolved question, and a shared repository](./docs/readme/screenshots/feed.png)](./docs/readme/screenshots/feed.png)
+
+| Markdown editor | Developer Q&A |
+| --- | --- |
+| [![Markdown editor with a side-by-side preview and draft and publish controls](./docs/readme/screenshots/editor.png)](./docs/readme/screenshots/editor.png) | [![A resolved React question with two replies and an accepted answer](./docs/readme/screenshots/qa.png)](./docs/readme/screenshots/qa.png) |
+
+| Project showcase | GitHub repository preview |
+| --- | --- |
+| [![StudyFlow project detail with its status, tags, and community feedback](./docs/readme/screenshots/project.png)](./docs/readme/screenshots/project.png) | [![DevNest repository detail showing a Gemini summary and the rendered GitHub README](./docs/readme/screenshots/repo-readme.png)](./docs/readme/screenshots/repo-readme.png) |
 
 ## Features
 
