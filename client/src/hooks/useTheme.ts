@@ -18,8 +18,6 @@ function applyTheme(theme: Theme) {
   } else {
     root.classList.remove("dark");
   }
-
-  return resolved;
 }
 
 export function useTheme() {
@@ -29,38 +27,18 @@ export function useTheme() {
     return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
   });
 
-  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">(() => {
-    return theme === "system" ? getSystemTheme() : theme;
-  });
-
   useEffect(() => {
-    const resolved = applyTheme(theme);
-    setResolvedTheme(resolved);
+    applyTheme(theme);
     localStorage.setItem(STORAGE_KEY, theme);
 
     if (theme !== "system") return;
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const listener = () => {
-      const updated = applyTheme("system");
-      setResolvedTheme(updated);
-    };
+    const listener = () => applyTheme("system");
 
     media.addEventListener("change", listener);
     return () => media.removeEventListener("change", listener);
   }, [theme]);
 
-  function setTheme(next: Theme) {
-    setThemeState(next);
-  }
-
-  function toggleTheme() {
-    setThemeState((current) => {
-      if (current === "light") return "dark";
-      if (current === "dark") return "system";
-      return "light";
-    });
-  }
-
-  return { theme, resolvedTheme, setTheme, toggleTheme };
+  return { theme, setTheme: setThemeState };
 }

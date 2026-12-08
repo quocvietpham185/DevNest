@@ -10,6 +10,10 @@ const PAGE_SIZE = 20;
 export function Home() {
   const [params, setParams] = useSearchParams();
   const tag = params.get("tag") ?? undefined;
+  return <HomeFeed key={tag} tag={tag} clearTag={() => setParams({})} />;
+}
+
+function HomeFeed({ tag, clearTag }: { tag?: string; clearTag: () => void }) {
   const [items, setItems] = useState<FeedItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -18,8 +22,6 @@ export function Home() {
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
 
   useEffect(() => {
-    setLoading(true);
-    setError(null);
     fetchFeed({ tag, limit: PAGE_SIZE, offset: 0 })
       .then((page) => {
         setItems(page);
@@ -68,7 +70,7 @@ export function Home() {
         <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
           Đang lọc theo <span className="font-medium text-accent-600 dark:text-accent-400">#{tag}</span>
           <FollowTagButton tag={tag} />
-          <button onClick={() => setParams({})} className="text-xs underline">
+          <button onClick={clearTag} className="text-xs underline">
             Bỏ lọc
           </button>
         </div>

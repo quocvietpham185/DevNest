@@ -7,22 +7,17 @@ const NONE: AccountStatus = { isAdmin: false, isBanned: false, bannedReason: nul
 // UI gate only — real enforcement is RLS + is_admin()/is_banned() in schema.sql.
 export function useAccountStatus() {
   const { session, loading: sessionLoading } = useSession();
-  const [status, setStatus] = useState<AccountStatus>(NONE);
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<{ session: NonNullable<typeof session>; status: AccountStatus }>();
 
   useEffect(() => {
-    if (sessionLoading) return;
-    if (!session) {
-      setStatus(NONE);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    fetchAccountStatus(session.user.id)
-      .then(setStatus)
-      .catch(() => setStatus(NONE))
-      .finally(() => setLoading(false));
-  }, [session, sessionLoading]);
+    if (!session) return;
+    let active = true;
+    fetchAccountStatus(session.user.id).catch(() => NONE).then((status) => {
+      if (active) setResult({ session, status });
+    });
+    return () => { active = false; };
+  }, [session]);
 
-  return { ...status, loading };
+  const status = result?.session === session ? result.status : NONE;
+  return { ...status, loading: sessionLoading || Boolean(session && result?.session !== session) };
 }
