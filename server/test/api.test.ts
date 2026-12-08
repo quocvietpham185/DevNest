@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { once } from "node:events";
+import { after, before, test, type TestContext } from "node:test";
+import { app } from "../src/app.js";
+
+const localFetch = globalThis.fetch;
+let server: ReturnType<typeof app.listen>;
+let origin: string;
+
+before(async () => {
+  server = app.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  origin = `http://127.0.0.1:${address.port}`;
+});
+
+after(async () => {
+  if (server) await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+});
+
+function useEnvironment(t: TestContext, name: string, value?: string) {
+  const before = process.env[name];
+  if (value === undefined) delete process.env[name];
+  else process.env[name] = value;
+  t.after(() => {
+    if (before === undefined) delete process.env[name];
+    else process.env[name] = before;
+  });
+}
+
+function post(path: string, body: unknown) {
+  return localFetch(`${origin}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(5_000),
+  });
+}
+
+test("health endpoint returns a JSON status", async () => {
+  const response = await localFetch(`${origin}/api/health`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "ok" });
+});
+
+test("repository refresh and profile synchronization require a session", async () => {
+  for (const path of ["/api/repos/test-id/refresh", "/api/github/sync-profile"]) {
+    const response = await post(path, {});
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: "Missing bearer token" });
+  }
+});
+
+test("GitHub repository lookup requires a repository URL", async () => {
+  const response = await post("/api/repos/lookup", {});
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "repoUrl is required" });
+});
+
+test("GitHub accepts a signed ping over the original JSON bytes", async (t) => {
+  const secret = "local-test-webhook-secret";
+  useEnvironment(t, "GITHUB_WEBHOOK_SECRET", secret);
+  const body = '{ "zen": "Keep tests reproducible" }';
+  const signature = createHmac("sha256", secret).update(body).digest("hex");
+  const response = await localFetch(`${origin}/api/github/webhook`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-github-event": "ping", "x-hub-signature-256": `sha256=${signature}` },
+    body,
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { message: "pong", zen: "Keep tests reproducible" });
+});
+
+const summaryInput = {
+  title: "TypeScript dashboard",
+  content: "Displays daily statistics from a PostgreSQL database.\nUses React to render a search interface.",
+};
+
+test("AI endpoints validate required fields and JSON types", async () => {
+  const invalidRequests: [string, unknown][] = [
+    ["/summarize", { content: " " }],
+    ["/summarize", { content: 12 }],
+    ["/suggest-tags", { title: "", body: [] }],
+    ["/assist-doc", { title: null }],
+  ];
+  for (const [path, body] of invalidRequests) {
+    const response = await post(`/api/ai${path}`, body);
+    assert.equal(response.status, 400, path);
+    assert.equal(typeof (await response.json()).error, "string");
+  }
+});
+
+test("all three AI endpoints return usable results without a provider key", async (t) => {
+  useEnvironment(t, "GEMINI_API_KEY");
+
+  const summary = await post("/api/ai/summarize", summaryInput);
+  assert.equal(summary.status, 200);
+  const summaryData = await summary.json();
+  assert.equal(summaryData.source, "extractive-fallback");
+  assert.match(summaryData.summary, /PostgreSQL database/);
+
+  const tags = await post("/api/ai/suggest-tags", { title: "React, TypeScript and PostgreSQL" });
+  assert.equal(tags.status, 200);
+  const tagsData = await tags.json();
+  assert.equal(tagsData.source, "keyword-fallback");
+  assert.deepEqual(tagsData.tags, ["react", "typescript", "postgresql"]);
+
+  const outline = await post("/api/ai/assist-doc", { title: "React dashboard" });
+  assert.equal(outline.status, 200);
+  const outlineData = await outline.json();
+  assert.equal(outlineData.source, "template-fallback");
+  assert.match(outlineData.markdown, /## Giới thiệu/);
+  assert.match(outlineData.markdown, /React dashboard/);
+});
+
+test("Gemini requests use the configured model and label a generated summary", async (t) => {
+  useEnvironment(t, "GEMINI_API_KEY", "local-test-gemini-key");
+  useEnvironment(t, "GEMINI_MODEL", "gemini-test-model");
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => Response.json({
+    candidates: [{ content: { parts: [
+      { thought: true, text: "Internal notes" },
+      { text: "Ứng dụng hiển thị thống kê.\n- React\n- PostgreSQL" },
+    ] } }],
+  }));
+
+  const response = await post("/api/ai/summarize", summaryInput);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    summary: "Ứng dụng hiển thị thống kê.",
+    highlights: ["React", "PostgreSQL"],
+    source: "gemini",
+  });
+  assert.equal(fetchMock.mock.callCount(), 1);
+  const [url, options] = fetchMock.mock.calls[0].arguments as unknown as [string, RequestInit];
+  assert.match(url, /\/gemini-test-model:generateContent$/);
+  assert.equal(new Headers(options.headers).get("x-goog-api-key"), "local-test-gemini-key");
+  assert.ok(options.signal);
+});
+
+test("provider errors return fallback data", async (t) => {
+  useEnvironment(t, "GEMINI_API_KEY", "local-test-gemini-key");
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  const response = await post("/api/ai/summarize", summaryInput);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).source, "extractive-fallback");
+});
