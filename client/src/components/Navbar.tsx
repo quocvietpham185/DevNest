@@ -19,7 +19,8 @@ const NEW_LINKS = [
 
 export function Navbar() {
   const { session, loading } = useSession();
-  const { isAdmin } = useAccountStatus();
+  const { isAdmin, username } = useAccountStatus();
+  const profileHandle = username ?? session?.user.user_metadata.user_name ?? null;
   const [query, setQuery] = useState("");
   const [newMenuOpen, setNewMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -102,10 +103,10 @@ export function Navbar() {
                 #Chủ đề
               </button>
               <Link
-                to={`/u/${session.user.user_metadata.user_name ?? session.user.email}`}
+                to={profileHandle ? `/u/${encodeURIComponent(profileHandle)}` : "/settings/profile"}
                 className="text-sm text-zinc-600 hover:underline dark:text-zinc-400"
               >
-                @{session.user.user_metadata.user_name ?? session.user.email}
+                {profileHandle ? `@${profileHandle}` : "Hồ sơ"}
               </Link>
               <button
                 onClick={() => supabase.auth.signOut()}

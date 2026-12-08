@@ -63,7 +63,7 @@
 - [x] Follow tag — nút theo dõi khi lọc feed theo tag
 
 ### Tìm kiếm
-- [x] Tìm kiếm theo tên (hiện dùng `ilike` đơn giản, chưa nâng cấp lên `tsvector` full-text) trên cả 4 loại nội dung
+- [x] Tìm kiếm toàn văn (`tsvector` full-text search trên `search_vector` kết hợp khớp tiêu đề `ilike`) trên cả 4 loại nội dung
 - [x] Trang kết quả tìm kiếm có filter theo loại nội dung
 
 ### Vận hành

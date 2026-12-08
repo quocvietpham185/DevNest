@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
@@ -110,7 +110,17 @@ function RepositoryPage({ id }: { id?: string }) {
         )}
 
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-          {item.author && <span>Chia sẻ bởi @{item.author.username}</span>}
+          {item.author && (
+            <span>
+              Chia sẻ bởi{" "}
+              <Link
+                to={`/u/${encodeURIComponent(item.author.username)}`}
+                className="hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
+              >
+                @{item.author.username}
+              </Link>
+            </span>
+          )}
           {item.language && (
             <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800">{item.language}</span>
           )}

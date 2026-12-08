@@ -56,7 +56,16 @@ export function RepoList() {
               </p>
 
               <div className="mt-auto flex items-center justify-between gap-3 pt-5 text-xs text-zinc-500 dark:text-zinc-400">
-                <span>{repo.author ? `@${repo.author.username}` : "DevNest"}</span>
+                {repo.author ? (
+                  <Link
+                    to={`/u/${encodeURIComponent(repo.author.username)}`}
+                    className="hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
+                  >
+                    @{repo.author.username}
+                  </Link>
+                ) : (
+                  <span>DevNest</span>
+                )}
                 <span>★ {repo.stars ?? 0}</span>
               </div>
 

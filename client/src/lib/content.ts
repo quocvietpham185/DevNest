@@ -89,6 +89,8 @@ export function normalize(row: any): FeedItem {
 export async function fetchFeed(
   opts: {
     tag?: string;
+    /** Match items having any of these tag names (ignored when `tag` is set). */
+    tags?: string[];
     kind?: ContentKind;
     authorId?: string;
     /** Include unpublished posts (RLS still limits them to their author). */
@@ -97,11 +99,13 @@ export async function fetchFeed(
     offset?: number;
   } = {},
 ) {
-  const { tag, kind, authorId, includeDrafts = false, limit = 20, offset = 0 } = opts;
+  const { tag, tags, kind, authorId, includeDrafts = false, limit = 20, offset = 0 } = opts;
+  const tagList = !tag && tags && tags.length > 0 ? [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))] : [];
+  const hasTagFilter = Boolean(tag) || tagList.length > 0;
 
   // `tag_filter` is a second, inner-joined embed used only for filtering, so
   // the regular `content_tags` embed still returns every tag of each item.
-  const select = tag ? `${FEED_SELECT}, tag_filter:content_tags!inner ( tags!inner ( name ) )` : FEED_SELECT;
+  const select = hasTagFilter ? `${FEED_SELECT}, tag_filter:content_tags!inner ( tags!inner ( name ) )` : FEED_SELECT;
 
   let query = supabase
     .from("content_items")
@@ -113,10 +117,13 @@ export async function fetchFeed(
   if (authorId) query = query.eq("author_id", authorId);
   if (!includeDrafts) query = query.eq("is_draft", false);
   if (tag) query = query.eq("tag_filter.tags.name", tag);
+  else if (tagList.length > 0) query = query.in("tag_filter.tags.name", tagList);
 
   const { data, error } = await query;
   if (error) throw error;
-  return (data ?? []).map(normalize);
+  const items = (data ?? []).map(normalize);
+  if (tagList.length === 0) return items;
+  return Array.from(new Map(items.map((item) => [item.id, item])).values());
 }
 
 export async function fetchContentById(id: string): Promise<FeedItem> {
@@ -125,12 +132,27 @@ export async function fetchContentById(id: string): Promise<FeedItem> {
   return normalize(data);
 }
 
+/** Quote a value for PostgREST `.or(...)` so spaces, commas, and parens stay literal. */
+function quotePostgrestValue(value: string) {
+  return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+
 export async function searchContent(q: string, opts: { kind?: ContentKind; limit?: number } = {}) {
+  const trimmed = q.trim();
+  if (!trimmed) return [];
   const { kind, limit = 20 } = opts;
+  const escapedLike = trimmed.replace(/[\\%_]/g, (c) => `\\${c}`);
+  // Combine PostgreSQL full-text search on `search_vector` (title + body/description/note,
+  // indexed by `content_items_search_idx` with the `simple` config) with title substring match.
+  const filter = [
+    `search_vector.wfts(simple).${quotePostgrestValue(trimmed)}`,
+    `title.ilike.${quotePostgrestValue(`%${escapedLike}%`)}`,
+  ].join(",");
+
   let query = supabase
     .from("content_items")
     .select(FEED_SELECT)
-    .ilike("title", `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
+    .or(filter)
     .eq("is_draft", false)
     .order("created_at", { ascending: false })
     .limit(limit);

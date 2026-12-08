@@ -40,9 +40,9 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(route.request().url());
     const isContent = url.pathname.endsWith("/content_items");
     const isDetail = url.searchParams.get("id") === `eq.${repo.id}`;
-    const filter = url.searchParams.get("title");
-    const matchesTitle = !filter || filter.toLowerCase().includes("toolkit");
-    await route.fulfill({ json: isContent && matchesTitle ? (isDetail ? repo : [repo]) : [] });
+    const filter = url.searchParams.get("or") ?? url.searchParams.get("title");
+    const matchesSearch = !filter || filter.toLowerCase().includes("toolkit");
+    await route.fulfill({ json: isContent && matchesSearch ? (isDetail ? repo : [repo]) : [] });
   });
   await page.route("http://127.0.0.1:4180/api/repos/readme?**", (route) =>
     route.fulfill({ json: { name: "README.md", content: readme, size: Buffer.byteLength(readme) } }),
