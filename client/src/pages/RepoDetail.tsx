@@ -16,6 +16,10 @@ import { setPageMetadata } from "../lib/seo";
 
 export function RepoDetail() {
   const { id } = useParams<{ id: string }>();
+  return <RepositoryPage key={id} id={id} />;
+}
+
+function RepositoryPage({ id }: { id?: string }) {
   const [item, setItem] = useState<FeedItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [readme, setReadme] = useState<FullReadme | null>(null);
@@ -25,12 +29,15 @@ export function RepoDetail() {
   const [refreshMsg, setRefreshMsg] = useState<string | null>(null);
   const [aiSummary, setAiSummary] = useState<AiSummaryResult | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
+    let active = true;
     fetchContentById(id)
-      .then(setItem)
-      .catch((err) => setError(err instanceof Error ? err.message : "Không tìm thấy repo"));
+      .then((data) => { if (active) setItem(data); })
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Không tìm thấy repo"); });
+    return () => { active = false; };
   }, [id]);
 
   useEffect(() => {
@@ -163,9 +170,12 @@ export function RepoDetail() {
                 disabled={aiLoading}
                 onClick={async () => {
                   setAiLoading(true);
+                  setAiError(null);
                   try {
                     const res = await summarizeWithAi(readme.content, item.title);
                     setAiSummary(res);
+                  } catch (err) {
+                    setAiError(err instanceof Error ? err.message : "Không thể tóm tắt README.");
                   } finally {
                     setAiLoading(false);
                   }
@@ -179,10 +189,11 @@ export function RepoDetail() {
               </span>
             </div>
           </div>
+          {aiError && <ErrorState message={aiError} />}
           {aiSummary && (
             <div className="mb-5 rounded-xl border border-accent-200 bg-accent-50/70 p-4 text-sm dark:border-accent-800/50 dark:bg-accent-950/30">
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">
-                ✨ Tóm tắt bởi AI ({aiSummary.source})
+                {aiSummary.source === "gemini" ? "Tóm tắt bởi Gemini" : "Tóm tắt bằng trích đoạn README"}
               </p>
               <p className="text-zinc-800 dark:text-zinc-200">{aiSummary.summary}</p>
               {aiSummary.highlights.length > 0 && (
