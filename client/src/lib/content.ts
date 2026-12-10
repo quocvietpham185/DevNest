@@ -31,6 +31,7 @@ export interface FeedItem {
   bodyMarkdown: string | null;
   published: boolean | null;
   answerCount: number | null;
+  likeCount: number | null;
 }
 
 export const FEED_SELECT = `
@@ -41,7 +42,8 @@ export const FEED_SELECT = `
   projects ( description, status, repo_url, demo_url ),
   repos ( description, stars, primary_language, github_url, owner, name, note ),
   questions ( body_markdown, status ),
-  comments ( count )
+  comments ( count ),
+  likes ( count )
 `;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,6 +53,7 @@ export function normalize(row: any): FeedItem {
   const repo = row.repos ?? null;
   const question = row.questions ?? null;
   const answerCount = Array.isArray(row.comments) ? row.comments[0]?.count ?? 0 : null;
+  const likeCount = Array.isArray(row.likes) ? row.likes[0]?.count ?? 0 : null;
 
   const bodyMarkdown = post?.body_markdown ?? project?.description ?? repo?.note ?? question?.body_markdown ?? null;
 
@@ -83,6 +86,7 @@ export function normalize(row: any): FeedItem {
     bodyMarkdown,
     published: post?.published ?? null,
     answerCount,
+    likeCount,
   };
 }
 
@@ -475,4 +479,41 @@ export async function toggleLike(contentId: string, userId: string, liked: boole
     const { error } = await supabase.from("likes").insert({ content_id: contentId, user_id: userId });
     if (error) throw error;
   }
+}
+
+export interface CommunityOverview {
+  members: number;
+  byKind: Record<ContentKind, number>;
+  popularTags: { name: string; count: number }[];
+}
+
+export async function fetchCommunityOverview(): Promise<CommunityOverview> {
+  const [membersRes, itemsRes, tagsRes] = await Promise.all([
+    supabase.from("profiles").select("*", { count: "exact", head: true }),
+    supabase.from("content_items").select("kind").eq("is_draft", false),
+    supabase.from("content_tags").select("tags ( name )"),
+  ]);
+
+  const byKind: Record<ContentKind, number> = { post: 0, project: 0, question: 0, repo: 0 };
+  for (const row of itemsRes.data ?? []) {
+    const kind = row.kind as ContentKind;
+    if (kind in byKind) byKind[kind] += 1;
+  }
+
+  const tagCounts = new Map<string, number>();
+  for (const row of tagsRes.data ?? []) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const name = (row as any).tags?.name as string | undefined;
+    if (name) tagCounts.set(name, (tagCounts.get(name) ?? 0) + 1);
+  }
+  const popularTags = [...tagCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 12)
+    .map(([name, count]) => ({ name, count }));
+
+  return {
+    members: membersRes.count ?? 0,
+    byKind,
+    popularTags,
+  };
 }
