@@ -98,7 +98,7 @@
 
 ## Phase 4 — Community Platform
 
-- [ ] Reputation / Badge (đặc biệt hữu ích cho Q&A — vd. "Top answerer")
+- [x] Huy hiệu Q&A công khai trên hồ sơ theo số câu trả lời được chấp nhận (1, 5, 25)
 - [x] Mục Tìm cộng tác cho dự án cộng đồng, có bộ lọc theo công nghệ và trao đổi ở trang dự án
 - [ ] Job board cho tin tuyển dụng
 - [ ] Public API cho bên thứ ba

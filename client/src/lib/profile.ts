@@ -17,6 +17,15 @@ export interface Profile {
   githubActivity?: GitHubActivityEvent[];
 }
 
+export async function fetchAcceptedAnswerCount(profileId: string): Promise<number> {
+  const { count, error } = await supabase
+    .from("comments")
+    .select("id, questions!questions_accepted_comment_fkey!inner(id)", { count: "exact", head: true })
+    .eq("author_id", profileId);
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export async function fetchProfileByUsername(username: string): Promise<Profile | null> {
   const { data, error } = await supabase
     .from("profiles")

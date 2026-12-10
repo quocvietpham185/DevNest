@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { fetchProfileByUsername, type Profile as ProfileType } from "../lib/profile";
+import { fetchAcceptedAnswerCount, fetchProfileByUsername, type Profile as ProfileType } from "../lib/profile";
 import { fetchFeed, type FeedItem } from "../lib/content";
 import { fetchBookmarkedItems, fetchFollowerCount } from "../lib/social";
 import {
@@ -18,6 +18,12 @@ import { setPageMetadata } from "../lib/seo";
 
 type Tab = "posts" | "bookmarks" | "pinned" | "activity";
 
+const QA_BADGES = [
+  { minimum: 25, label: "Chuyên gia Q&A" },
+  { minimum: 5, label: "Cộng tác viên Q&A" },
+  { minimum: 1, label: "Người hỗ trợ Q&A" },
+];
+
 export function Profile() {
   const { username } = useParams<{ username: string }>();
   return <ProfilePage key={username} username={username} />;
@@ -31,6 +37,7 @@ function ProfilePage({ username }: { username?: string }) {
   const [pinnedRepos, setPinnedRepos] = useState<PinnedRepo[]>([]);
   const [activity, setActivity] = useState<GitHubActivityEvent[]>([]);
   const [followerCount, setFollowerCount] = useState(0);
+  const [acceptedAnswers, setAcceptedAnswers] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("posts");
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -46,6 +53,9 @@ function ProfilePage({ username }: { username?: string }) {
         setProfile(p);
         if (p) {
           setPageMetadata(`@${p.username}`, p.bio ?? `Profile của @${p.username} trên DevNest`);
+          void fetchAcceptedAnswerCount(p.id)
+            .then((count) => { if (active) setAcceptedAnswers(count); })
+            .catch(() => { /* Keep the profile usable if Q&A stats are unavailable. */ });
           // includeDrafts: RLS only returns drafts to their author, so other
           // visitors still see published content only.
           const [feed, count] = await Promise.all([
@@ -74,6 +84,7 @@ function ProfilePage({ username }: { username?: string }) {
   }, [username]);
 
   const isOwnProfile = session?.user.id === profile?.id;
+  const qaBadge = acceptedAnswers === null ? undefined : QA_BADGES.find(({ minimum }) => acceptedAnswers >= minimum);
 
   useEffect(() => {
     if (tab === "bookmarks" && isOwnProfile && session) {
@@ -171,6 +182,17 @@ function ProfilePage({ username }: { username?: string }) {
         {syncMsg && <p className="text-xs text-accent-600 dark:text-accent-400">{syncMsg}</p>}
 
         {profile.bio && <p className="text-sm text-zinc-600 dark:text-zinc-300">{profile.bio}</p>}
+
+        {qaBadge && acceptedAnswers !== null && (
+          <section aria-label="Đóng góp hỏi đáp" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="rounded-full bg-accent-100 px-3 py-1 text-sm font-semibold text-accent-700 dark:bg-accent-700/25 dark:text-accent-400">
+              {qaBadge.label}
+            </span>
+            <span className="text-sm text-zinc-600 dark:text-zinc-400">
+              {acceptedAnswers.toLocaleString("vi-VN")} câu trả lời được chấp nhận
+            </span>
+          </section>
+        )}
 
         {/* Phase 2: GitHub Metadata Badges */}
         <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-500 dark:text-zinc-400">
