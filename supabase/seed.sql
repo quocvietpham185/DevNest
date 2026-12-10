@@ -12,6 +12,7 @@ declare
   v_t_react uuid; v_t_ts uuid; v_t_pg uuid; v_t_supa uuid;
   v_t_ai uuid; v_t_node uuid; v_t_tw uuid; v_t_docker uuid;
   v_t_py uuid; v_t_next uuid; v_t_devops uuid; v_t_sys uuid;
+  v_t_fe uuid; v_t_be uuid; v_t_db uuid; v_t_tools uuid;
 
   v_p1 uuid := 'aaaa1111-1111-4111-8111-111111111111';
   v_p2 uuid := 'aaaa2222-2222-4222-8222-222222222222';
@@ -36,6 +37,18 @@ declare
   v_r2 uuid := 'dddd2222-2222-4222-8222-222222222222';
   v_r3 uuid := 'dddd3333-3333-4333-8333-333333333333';
   v_r4 uuid := 'dddd4444-4444-4444-8444-444444444444';
+  v_r5 uuid := 'dddd5555-5555-4555-8555-555555555555';
+  v_r6 uuid := 'dddd6666-6666-4666-8666-666666666666';
+  v_r7 uuid := 'dddd7777-7777-4777-8777-777777777777';
+  v_r8 uuid := 'dddd8888-8888-4888-8888-888888888888';
+  v_r9 uuid := 'dddd9999-9999-4999-8999-999999999999';
+  v_r10 uuid := 'ddddaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  v_r11 uuid := 'ddddbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  v_r12 uuid := 'ddddcccc-cccc-4ccc-8ccc-cccccccccccc';
+  v_r13 uuid := 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+  v_r14 uuid := 'ddddeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+  v_r15 uuid := 'ddddffff-ffff-4fff-8fff-ffffffffffff';
+  v_r16 uuid := 'dddd0000-0000-4000-8000-000000000000';
 
   v_a1 uuid := 'eeee1111-1111-4111-8111-111111111111';
   v_a2 uuid := 'eeee2222-2222-4222-8222-222222222222';
@@ -85,7 +98,11 @@ begin
     ('python', 'python'),
     ('nextjs', 'nextjs'),
     ('devops', 'devops'),
-    ('system-design', 'system-design')
+    ('system-design', 'system-design'),
+    ('frontend', 'frontend'),
+    ('backend', 'backend'),
+    ('database', 'database'),
+    ('tools', 'tools')
   on conflict (name) do nothing;
 
   select id into v_t_react from public.tags where name = 'react';
@@ -100,6 +117,10 @@ begin
   select id into v_t_next from public.tags where name = 'nextjs';
   select id into v_t_devops from public.tags where name = 'devops';
   select id into v_t_sys from public.tags where name = 'system-design';
+  select id into v_t_fe from public.tags where name = 'frontend';
+  select id into v_t_be from public.tags where name = 'backend';
+  select id into v_t_db from public.tags where name = 'database';
+  select id into v_t_tools from public.tags where name = 'tools';
 
   -- 3. Blog Posts (6)
   insert into public.content_items (id, author_id, kind, title, is_draft, created_at) values
@@ -169,43 +190,83 @@ begin
   update public.questions set accepted_comment_id = v_a3 where id = v_q3 and accepted_comment_id is null;
   update public.questions set accepted_comment_id = v_a4 where id = v_q4 and accepted_comment_id is null;
 
-  -- 6. Shared Repos (4)
+  -- 6. Shared Repos (16 high-star community repos verified from GitHub API)
   insert into public.content_items (id, author_id, kind, title, is_draft, created_at) values
     (v_r1, v_u2, 'repo', 'quocvietpham185/DevNest', false, now() - interval '2 hours'),
     (v_r2, v_u1, 'repo', 'vitejs/vite', false, now() - interval '1 day'),
-    (v_r3, v_u3, 'repo', 'supabase/supabase', false, now() - interval '4 days'),
-    (v_r4, v_u4, 'repo', 'tailwindlabs/tailwindcss', false, now() - interval '7 days')
+    (v_r3, v_u3, 'repo', 'supabase/supabase', false, now() - interval '2 days'),
+    (v_r4, v_u4, 'repo', 'tailwindlabs/tailwindcss', false, now() - interval '3 days'),
+    (v_r5, v_u4, 'repo', 'facebook/react', false, now() - interval '4 days'),
+    (v_r6, v_u4, 'repo', 'shadcn-ui/ui', false, now() - interval '5 days'),
+    (v_r7, v_u1, 'repo', 'vercel/next.js', false, now() - interval '6 days'),
+    (v_r8, v_u5, 'repo', 'ollama/ollama', false, now() - interval '7 days'),
+    (v_r9, v_u5, 'repo', 'open-webui/open-webui', false, now() - interval '8 days'),
+    (v_r10, v_u5, 'repo', 'langchain-ai/langchain', false, now() - interval '9 days'),
+    (v_r11, v_u2, 'repo', 'fastapi/fastapi', false, now() - interval '10 days'),
+    (v_r12, v_u2, 'repo', 'nestjs/nest', false, now() - interval '11 days'),
+    (v_r13, v_u3, 'repo', 'prisma/orm', false, now() - interval '12 days'),
+    (v_r14, v_u3, 'repo', 'astral-sh/uv', false, now() - interval '13 days'),
+    (v_r15, v_u2, 'repo', 'docker/compose', false, now() - interval '14 days'),
+    (v_r16, v_u4, 'repo', 'biomejs/biome', false, now() - interval '15 days')
   on conflict (id) do nothing;
 
   insert into public.repos (id, github_url, owner, name, description, stars, primary_language, note) values
-    (v_r1, 'https://github.com/quocvietpham185/DevNest', 'quocvietpham185', 'DevNest', 'A developer community for sharing what you build and learning from others.', 18, 'TypeScript', 'Kho mã nguồn chính của dự án DevNest với đầy đủ Phase 1-3, CI Playwright E2E và đánh giá AI.'),
-    (v_r2, 'https://github.com/vitejs/vite', 'vitejs', 'vite', 'Next generation frontend tooling. It''s fast!', 71200, 'TypeScript', 'Công cụ build siêu nhanh dùng cho frontend của DevNest, hỗ trợ HMR tức thì và code-splitting.'),
-    (v_r3, 'https://github.com/supabase/supabase', 'supabase', 'supabase', 'The open source Firebase alternative. Postgres database, Authentication, instant APIs, Storage.', 76500, 'TypeScript', 'Nền tảng BaaS giúp DevNest triển khai Auth, RLS và PostgreSQL Full-Text Search nhanh chóng.'),
-    (v_r4, 'https://github.com/tailwindlabs/tailwindcss', 'tailwindlabs', 'tailwindcss', 'A utility-first CSS framework for rapid UI development.', 85400, 'TypeScript', 'Framework CSS v4 giúp xây dựng giao diện Dark Mode nhất quán với bộ token màu tùy chỉnh.')
-  on conflict (id) do nothing;
+    (v_r1, 'https://github.com/quocvietpham185/DevNest', 'quocvietpham185', 'DevNest', 'A developer community for sharing what you build and learning from others.', 1, 'TypeScript', 'Kho mã nguồn chính của dự án DevNest với đầy đủ Phase 1-3, CI Playwright E2E và đánh giá AI.'),
+    (v_r2, 'https://github.com/vitejs/vite', 'vitejs', 'vite', 'Next generation frontend tooling. It''s fast!', 84581, 'TypeScript', 'Công cụ build siêu nhanh dùng cho frontend của DevNest, hỗ trợ HMR tức thì và code-splitting.'),
+    (v_r3, 'https://github.com/supabase/supabase', 'supabase', 'supabase', 'The Postgres development platform. Supabase gives you a dedicated Postgres database to build your web, mobile, and AI applications.', 115942, 'TypeScript', 'Nền tảng BaaS mã nguồn mở phổ biến nhất hiện nay cho Auth, RLS, Storage và PostgreSQL Full-Text Search.'),
+    (v_r4, 'https://github.com/tailwindlabs/tailwindcss', 'tailwindlabs', 'tailwindcss', 'A utility-first CSS framework for rapid UI development.', 99242, 'TypeScript', 'Framework CSS v4 giúp xây dựng giao diện Dark Mode nhất quán với bộ token màu tùy chỉnh.'),
+    (v_r5, 'https://github.com/facebook/react', 'facebook', 'react', 'The library for web and native user interfaces.', 252498, 'JavaScript', 'Thư viện UI phổ biến nhất thế giới, nền tảng cho toàn bộ giao diện DevNest.'),
+    (v_r6, 'https://github.com/shadcn-ui/ui', 'shadcn-ui', 'ui', 'Composable, accessible components with thoughtful defaults. Build your own component library with code you can customize, extend, and make your own.', 130388, 'TypeScript', 'Bộ UI component copy-paste được chia sẻ nhiều nhất trong cộng đồng React/Tailwind trên Facebook & GitHub.'),
+    (v_r7, 'https://github.com/vercel/next.js', 'vercel', 'next.js', 'The React Framework', 144059, 'JavaScript', 'Framework full-stack cho React hỗ trợ SSR, App Router và tối ưu SEO vượt trội.'),
+    (v_r8, 'https://github.com/ollama/ollama', 'ollama', 'ollama', 'Get up and running with Inkling, Kimi, GLM, MiniMax, DeepSeek, gpt-oss, Qwen, Gemma and other models.', 189781, 'Go', 'Chạy LLM mã nguồn mở (Llama, Qwen, Gemma, DeepSeek) ngay trên máy cá nhân chỉ bằng một lệnh.'),
+    (v_r9, 'https://github.com/open-webui/open-webui', 'open-webui', 'open-webui', 'User-friendly AI Interface (Supports Ollama, OpenAI API, ...)', 160681, 'Svelte', 'Giao diện chat AI tự host giống ChatGPT, hỗ trợ RAG tài liệu và kết nối Ollama/Gemini.'),
+    (v_r10, 'https://github.com/langchain-ai/langchain', 'langchain-ai', 'langchain', 'The agent engineering platform.', 150599, 'Python', 'Framework xây dựng AI Agent, RAG pipeline và kết nối nhiều mô hình ngôn ngữ lớn.'),
+    (v_r11, 'https://github.com/fastapi/fastapi', 'fastapi', 'fastapi', 'FastAPI framework, high performance, easy to learn, fast to code, ready for production', 105319, 'Python', 'Framework Python hiệu năng cao tự sinh tài liệu OpenAPI, rất hợp làm API cho dịch vụ AI.'),
+    (v_r12, 'https://github.com/nestjs/nest', 'nestjs', 'nest', 'A progressive TypeScript framework for Node.js backends: from a small API in one file to efficient, scalable, enterprise-grade systems', 77254, 'TypeScript', 'Framework Backend Node.js kiến trúc module chuẩn mực cho dự án TypeScript quy mô lớn.'),
+    (v_r13, 'https://github.com/prisma/orm', 'prisma', 'orm', 'The Prisma ORM: write your application in TypeScript with human-readable queries instead of SQL.', 47843, 'TypeScript', 'ORM type-safe hàng đầu cho TypeScript & PostgreSQL, tự sinh migration và client type.'),
+    (v_r14, 'https://github.com/astral-sh/uv', 'astral-sh', 'uv', 'An extremely fast Python package and project manager, written in Rust.', 93151, 'Rust', 'Trình quản lý gói Python viết bằng Rust nhanh gấp 10-100 lần pip truyền thống.'),
+    (v_r15, 'https://github.com/docker/compose', 'docker', 'compose', 'Define and run multi-container applications with Docker', 39248, 'Go', 'Công cụ định nghĩa và chạy hệ thống nhiều container (Web + API + Postgres) chỉ với một file YAML.'),
+    (v_r16, 'https://github.com/biomejs/biome', 'biomejs', 'biome', 'A toolchain for web projects, aimed to provide functionalities to maintain them. Biome offers formatter and linter, usable via CLI and LSP.', 26422, 'Rust', 'Linter + Formatter siêu tốc viết bằng Rust thay thế ESLint và Prettier.')
+  on conflict (id) do update set
+    stars = excluded.stars,
+    description = excluded.description,
+    primary_language = excluded.primary_language,
+    note = excluded.note;
 
   -- 7. Content Tags
   insert into public.content_tags (content_id, tag_id) values
-    (v_p1, v_t_pg), (v_p1, v_t_supa),
-    (v_p2, v_t_ai), (v_p2, v_t_ts), (v_p2, v_t_node),
-    (v_p3, v_t_pg), (v_p3, v_t_supa),
-    (v_p4, v_t_react), (v_p4, v_t_ts),
+    (v_p1, v_t_pg), (v_p1, v_t_supa), (v_p1, v_t_db),
+    (v_p2, v_t_ai), (v_p2, v_t_ts), (v_p2, v_t_node), (v_p2, v_t_be),
+    (v_p3, v_t_pg), (v_p3, v_t_supa), (v_p3, v_t_db),
+    (v_p4, v_t_react), (v_p4, v_t_ts), (v_p4, v_t_fe),
     (v_p5, v_t_ai), (v_p5, v_t_py),
-    (v_p6, v_t_node), (v_p6, v_t_ts),
+    (v_p6, v_t_node), (v_p6, v_t_ts), (v_p6, v_t_be),
     (v_j1, v_t_react), (v_j1, v_t_ts), (v_j1, v_t_supa), (v_j1, v_t_ai),
-    (v_j2, v_t_react), (v_j2, v_t_node),
-    (v_j3, v_t_tw), (v_j3, v_t_react),
+    (v_j2, v_t_react), (v_j2, v_t_node), (v_j2, v_t_fe),
+    (v_j3, v_t_tw), (v_j3, v_t_react), (v_j3, v_t_fe),
     (v_j4, v_t_ai), (v_j4, v_t_py),
-    (v_j5, v_t_pg), (v_j5, v_t_devops),
-    (v_q1, v_t_supa), (v_q1, v_t_pg),
+    (v_j5, v_t_pg), (v_j5, v_t_devops), (v_j5, v_t_db),
+    (v_q1, v_t_supa), (v_q1, v_t_pg), (v_q1, v_t_db),
     (v_q2, v_t_supa),
-    (v_q3, v_t_react), (v_q3, v_t_devops),
+    (v_q3, v_t_react), (v_q3, v_t_devops), (v_q3, v_t_fe),
     (v_q4, v_t_ai), (v_q4, v_t_ts),
-    (v_q5, v_t_pg),
-    (v_r1, v_t_ts), (v_r1, v_t_react), (v_r1, v_t_supa),
-    (v_r2, v_t_ts), (v_r2, v_t_react),
-    (v_r3, v_t_supa), (v_r3, v_t_pg),
-    (v_r4, v_t_tw)
+    (v_q5, v_t_pg), (v_q5, v_t_db),
+    (v_r1, v_t_ts), (v_r1, v_t_react), (v_r1, v_t_supa), (v_r1, v_t_fe),
+    (v_r2, v_t_ts), (v_r2, v_t_react), (v_r2, v_t_fe), (v_r2, v_t_tools),
+    (v_r3, v_t_supa), (v_r3, v_t_pg), (v_r3, v_t_db), (v_r3, v_t_be),
+    (v_r4, v_t_tw), (v_r4, v_t_fe),
+    (v_r5, v_t_react), (v_r5, v_t_fe),
+    (v_r6, v_t_react), (v_r6, v_t_tw), (v_r6, v_t_fe), (v_r6, v_t_ts),
+    (v_r7, v_t_next), (v_r7, v_t_react), (v_r7, v_t_fe),
+    (v_r8, v_t_ai), (v_r8, v_t_tools),
+    (v_r9, v_t_ai), (v_r9, v_t_fe),
+    (v_r10, v_t_ai), (v_r10, v_t_py), (v_r10, v_t_be),
+    (v_r11, v_t_py), (v_r11, v_t_be),
+    (v_r12, v_t_node), (v_r12, v_t_ts), (v_r12, v_t_be),
+    (v_r13, v_t_db), (v_r13, v_t_pg), (v_r13, v_t_ts),
+    (v_r14, v_t_py), (v_r14, v_t_tools), (v_r14, v_t_devops),
+    (v_r15, v_t_docker), (v_r15, v_t_devops), (v_r15, v_t_tools),
+    (v_r16, v_t_tools), (v_r16, v_t_ts), (v_r16, v_t_fe)
   on conflict do nothing;
 
   -- 8. Likes, Bookmarks, Follows & Sample Reports (for /admin demo)
