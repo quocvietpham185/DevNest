@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { fetchFeed, type ContentKind, type FeedItem } from "../lib/content";
+import { fetchCommunityOverview, fetchFeed, type CommunityOverview, type ContentKind, type FeedItem } from "../lib/content";
 import { fetchUserFollowedTags } from "../lib/social";
 import { useSession } from "../hooks/useSession";
+import { useAccountStatus } from "../hooks/useAccountStatus";
 import { ContentCard } from "../components/ContentCard";
 import { EmptyState, ErrorState } from "../components/EmptyState";
 import { FollowTagButton } from "../components/FollowTagButton";
@@ -24,6 +25,7 @@ function parseKind(raw: string | null): ContentKind | undefined {
 
 export function Home() {
   const { session } = useSession();
+  const { isAdmin } = useAccountStatus();
   const [params, setParams] = useSearchParams();
   const tag = params.get("tag") ?? undefined;
   const kind = parseKind(params.get("kind"));
@@ -31,6 +33,19 @@ export function Home() {
 
   const userId = session?.user.id;
   const [followedState, setFollowedState] = useState<{ userId: string; tags: string[] }>();
+  const [overview, setOverview] = useState<CommunityOverview | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchCommunityOverview()
+      .then((data) => {
+        if (active) setOverview(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!userId) return;
@@ -90,130 +105,226 @@ export function Home() {
 
   const activeTags = followingOnly ? followedTags : undefined;
   const feedKey = `${kind ?? "all"}|${tag ?? ""}|${followingOnly ? `following:${followedTags.join(",")}` : "all"}`;
+  const totalPosts = overview
+    ? overview.byKind.post + overview.byKind.project + overview.byKind.question + overview.byKind.repo
+    : null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <section className="relative overflow-hidden rounded-3xl border border-accent-100 bg-gradient-to-br from-white via-accent-50 to-[#e7efe3] px-6 py-7 dark:border-zinc-800 dark:from-zinc-950 dark:via-zinc-950 dark:to-accent-700/20 sm:px-8 sm:py-9">
-        <div aria-hidden="true" className="absolute -right-10 -top-16 h-48 w-48 rounded-full border-[24px] border-accent-500/5 dark:border-accent-400/10" />
-        <div className="relative max-w-lg">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-600 dark:text-accent-400">Cộng đồng lập trình viên</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl">
-            Chia sẻ điều bạn đang xây dựng.
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400 sm:text-base">
-            Khám phá bài viết, dự án, câu hỏi và repository từ cộng đồng DevNest.
-          </p>
-          <Link
-            to="/blog/new"
-            className="mt-5 inline-flex items-center gap-2 rounded-full bg-accent-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600"
-          >
-            Chia sẻ bài viết <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
-      </section>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo loại nội dung">
-          {KIND_FILTERS.map((filter) => {
-            const active = (kind ?? "all") === filter.value;
-            return (
-              <button
-                key={filter.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => updateParams({ kind: filter.value === "all" ? null : filter.value })}
-                className={`rounded-full px-3.5 py-1 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-accent-500 text-white"
-                    : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
-                }`}
+    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:items-start lg:gap-8">
+      <div className="flex min-w-0 flex-col gap-4">
+        <section className="relative overflow-hidden rounded-3xl border border-accent-100 bg-gradient-to-br from-white via-accent-50 to-[#e7efe3] px-6 py-7 dark:border-zinc-800 dark:from-zinc-950 dark:via-zinc-950 dark:to-accent-700/20 sm:px-8 sm:py-9">
+          <div aria-hidden="true" className="absolute -right-10 -top-16 h-48 w-48 rounded-full border-[24px] border-accent-500/5 dark:border-accent-400/10" />
+          <div className="relative max-w-lg">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-600 dark:text-accent-400">Cộng đồng lập trình viên</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl">
+              Chia sẻ điều bạn đang xây dựng.
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400 sm:text-base">
+              Khám phá bài viết kỹ thuật, dự án thực tế, hỏi đáp Q&amp;A và repository mã nguồn mở từ cộng đồng DevNest.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link
+                to="/blog/new"
+                className="inline-flex items-center gap-2 rounded-full bg-accent-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600"
               >
-                {filter.label}
-              </button>
-            );
-          })}
-        </div>
+                Chia sẻ bài viết <span aria-hidden="true">↗</span>
+              </Link>
+              <Link
+                to="/projects/new"
+                className="inline-flex items-center rounded-full border border-zinc-300 bg-white/80 px-4 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-white dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-zinc-900"
+              >
+                Đăng Project
+              </Link>
+            </div>
+          </div>
+        </section>
 
-        {session && followedTagsLoaded && (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-medium text-zinc-500 dark:text-zinc-400">Chủ đề của bạn:</span>
-            {followedTags.length > 0 ? (
-              <>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lọc theo loại nội dung">
+            {KIND_FILTERS.map((filter) => {
+              const active = (kind ?? "all") === filter.value;
+              const count =
+                filter.value === "all"
+                  ? totalPosts
+                  : overview
+                    ? overview.byKind[filter.value]
+                    : null;
+              return (
                 <button
+                  key={filter.value}
                   type="button"
-                  aria-pressed={followingOnly}
-                  onClick={() => updateParams({ scope: followingOnly ? null : "following" })}
-                  className={`rounded-full px-3 py-1 font-medium transition-colors ${
-                    followingOnly
+                  aria-pressed={active}
+                  onClick={() => updateParams({ kind: filter.value === "all" ? null : filter.value })}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                    active
                       ? "bg-accent-500 text-white"
-                      : "border border-accent-200 bg-accent-50 text-accent-700 hover:bg-accent-100 dark:border-accent-800 dark:bg-accent-950/40 dark:text-accent-300"
+                      : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
                   }`}
                 >
-                  Đang theo dõi
+                  <span>{filter.label}</span>
+                  {count !== null && (
+                    <span className={`text-xs ${active ? "text-white/80" : "text-zinc-400 dark:text-zinc-500"}`}>
+                      {count}
+                    </span>
+                  )}
                 </button>
-                {followedTags.map((followedTag) => {
-                  const active = tag === followedTag;
-                  return (
-                    <button
-                      key={followedTag}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => updateParams({ tag: active ? null : followedTag })}
-                      className={`rounded-full px-2.5 py-1 font-medium transition-colors ${
-                        active
-                          ? "bg-accent-500 text-white"
-                          : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-700"
-                      }`}
-                    >
-                      #{followedTag}
-                    </button>
-                  );
-                })}
+              );
+            })}
+          </div>
+
+          {session && followedTagsLoaded && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-medium text-zinc-500 dark:text-zinc-400">Chủ đề của bạn:</span>
+              {followedTags.length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    aria-pressed={followingOnly}
+                    onClick={() => updateParams({ scope: followingOnly ? null : "following" })}
+                    className={`rounded-full px-3 py-1 font-medium transition-colors ${
+                      followingOnly
+                        ? "bg-accent-500 text-white"
+                        : "border border-accent-200 bg-accent-50 text-accent-700 hover:bg-accent-100 dark:border-accent-800 dark:bg-accent-950/40 dark:text-accent-300"
+                    }`}
+                  >
+                    Đang theo dõi
+                  </button>
+                  {followedTags.map((followedTag) => {
+                    const active = tag === followedTag;
+                    return (
+                      <button
+                        key={followedTag}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => updateParams({ tag: active ? null : followedTag })}
+                        className={`rounded-full px-2.5 py-1 font-medium transition-colors ${
+                          active
+                            ? "bg-accent-500 text-white"
+                            : "border border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300 dark:hover:border-zinc-700"
+                        }`}
+                      >
+                        #{followedTag}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent("devnest:open-onboarding"))}
+                    className="text-zinc-500 underline hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                  >
+                    Tùy chỉnh
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent("devnest:open-onboarding"))}
-                  className="text-zinc-500 underline hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
+                  className="rounded-full border border-dashed border-accent-400 px-3 py-1 font-medium text-accent-600 hover:bg-accent-50 dark:text-accent-400 dark:hover:bg-accent-950/30"
                 >
-                  Tùy chỉnh
+                  + Chọn 3–5 chủ đề quan tâm
                 </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new CustomEvent("devnest:open-onboarding"))}
-                className="rounded-full border border-dashed border-accent-400 px-3 py-1 font-medium text-accent-600 hover:bg-accent-50 dark:text-accent-400 dark:hover:bg-accent-950/30"
-              >
-                + Chọn 3–5 chủ đề quan tâm
-              </button>
-            )}
+              )}
+            </div>
+          )}
+        </div>
+
+        {tag && (
+          <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+            Đang lọc theo <span className="font-medium text-accent-600 dark:text-accent-400">#{tag}</span>
+            <FollowTagButton tag={tag} />
+            <button type="button" onClick={() => updateParams({ tag: null })} className="text-xs underline">
+              Bỏ lọc
+            </button>
           </div>
+        )}
+
+        {followingOnly && followedTagsLoaded && followedTags.length === 0 ? (
+          <EmptyState
+            title="Bạn chưa theo dõi chủ đề nào"
+            hint="Chọn 3–5 chủ đề quan tâm để lọc bảng tin dành riêng cho bạn."
+          />
+        ) : (
+          <HomeFeed
+            key={feedKey}
+            tag={tag}
+            tags={activeTags}
+            kind={kind}
+            waitingForTags={followingOnly && !followedTagsLoaded}
+          />
         )}
       </div>
 
-      {tag && (
-        <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-          Đang lọc theo <span className="font-medium text-accent-600 dark:text-accent-400">#{tag}</span>
-          <FollowTagButton tag={tag} />
-          <button type="button" onClick={() => updateParams({ tag: null })} className="text-xs underline">
-            Bỏ lọc
-          </button>
-        </div>
-      )}
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+        <section className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Tổng quan cộng đồng</h2>
+          <div className="mt-3 grid grid-cols-2 gap-2.5 text-center">
+            <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900">
+              <p className="text-lg font-bold text-zinc-950 dark:text-zinc-50">{totalPosts ?? "–"}</p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Nội dung</p>
+            </div>
+            <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900">
+              <p className="text-lg font-bold text-zinc-950 dark:text-zinc-50">{overview?.members ?? "–"}</p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Thành viên</p>
+            </div>
+            <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900">
+              <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400">{overview?.byKind.post ?? "–"}</p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Bài viết</p>
+            </div>
+            <div className="rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900">
+              <p className="text-lg font-bold text-amber-600 dark:text-amber-400">{overview?.byKind.question ?? "–"}</p>
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Câu hỏi Q&amp;A</p>
+            </div>
+          </div>
+        </section>
 
-      {followingOnly && followedTagsLoaded && followedTags.length === 0 ? (
-        <EmptyState
-          title="Bạn chưa theo dõi chủ đề nào"
-          hint="Chọn 3–5 chủ đề quan tâm để lọc bảng tin dành riêng cho bạn."
-        />
-      ) : (
-        <HomeFeed
-          key={feedKey}
-          tag={tag}
-          tags={activeTags}
-          kind={kind}
-          waitingForTags={followingOnly && !followedTagsLoaded}
-        />
-      )}
+        {overview && overview.popularTags.length > 0 && (
+          <section className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
+            <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Chủ đề nổi bật</h2>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {overview.popularTags.map((t) => {
+                const active = tag === t.name;
+                return (
+                  <button
+                    key={t.name}
+                    type="button"
+                    onClick={() => updateParams({ tag: active ? null : t.name })}
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                      active
+                        ? "bg-accent-500 text-white"
+                        : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                    }`}
+                  >
+                    #{t.name} <span className="opacity-60">({t.count})</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        <section className="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
+          <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Đóng góp nhanh</h2>
+          <div className="mt-3 flex flex-col gap-2 text-sm">
+            <Link to="/blog/new" className="rounded-xl border border-zinc-200 px-3 py-2 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900">
+              ✍️ Viết bài kỹ thuật
+            </Link>
+            <Link to="/projects/new" className="rounded-xl border border-zinc-200 px-3 py-2 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900">
+              🚀 Giới thiệu Project
+            </Link>
+            <Link to="/questions/new" className="rounded-xl border border-zinc-200 px-3 py-2 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900">
+              💬 Đặt câu hỏi Q&amp;A
+            </Link>
+            <Link to="/share-repo" className="rounded-xl border border-zinc-200 px-3 py-2 text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900">
+              📦 Chia sẻ GitHub Repo
+            </Link>
+            {isAdmin && (
+              <Link to="/admin" className="rounded-xl border border-accent-300 bg-accent-50 px-3 py-2 font-medium text-accent-700 hover:bg-accent-100 dark:border-accent-800 dark:bg-accent-950/40 dark:text-accent-300">
+                🛡️ Bảng điều khiển Admin
+              </Link>
+            )}
+          </div>
+        </section>
+      </aside>
     </div>
   );
 }
