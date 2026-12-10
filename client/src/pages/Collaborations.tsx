@@ -40,7 +40,7 @@ export function Collaborations() {
         )}
       </header>
 
-      <form key={tag} onSubmit={filterByTag} className="flex flex-wrap items-end gap-2">
+      <form key={`filter:${tag}`} onSubmit={filterByTag} className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-0 grow basis-44 flex-col gap-1.5 text-sm font-medium text-zinc-800 sm:max-w-xs dark:text-zinc-200">
           Công nghệ
           <input
@@ -55,7 +55,7 @@ export function Collaborations() {
         {tag && <Link to="/collaborations" className="inline-flex min-h-10 items-center px-2 text-sm underline dark:text-zinc-200">Bỏ lọc</Link>}
       </form>
 
-      <RecruitingProjects key={tag} tag={tag} />
+      <RecruitingProjects key={`projects:${tag}`} tag={tag} />
     </div>
   );
 }
