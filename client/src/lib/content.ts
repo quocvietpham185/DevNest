@@ -96,6 +96,7 @@ export async function fetchFeed(
     /** Match items having any of these tag names (ignored when `tag` is set). */
     tags?: string[];
     kind?: ContentKind;
+    recruiting?: boolean;
     authorId?: string;
     /** Include unpublished posts (RLS still limits them to their author). */
     includeDrafts?: boolean;
@@ -103,21 +104,29 @@ export async function fetchFeed(
     offset?: number;
   } = {},
 ) {
-  const { tag, tags, kind, authorId, includeDrafts = false, limit = 20, offset = 0 } = opts;
+  const { tag, tags, kind, recruiting = false, authorId, includeDrafts = false, limit = 20, offset = 0 } = opts;
   const tagList = !tag && tags && tags.length > 0 ? [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))] : [];
   const hasTagFilter = Boolean(tag) || tagList.length > 0;
 
   // `tag_filter` is a second, inner-joined embed used only for filtering, so
   // the regular `content_tags` embed still returns every tag of each item.
-  const select = hasTagFilter ? `${FEED_SELECT}, tag_filter:content_tags!inner ( tags!inner ( name ) )` : FEED_SELECT;
+  const feedSelect = recruiting
+    ? FEED_SELECT.replace("projects (", "projects!inner (")
+    : FEED_SELECT;
+  const select = hasTagFilter ? `${feedSelect}, tag_filter:content_tags!inner ( tags!inner ( name ) )` : feedSelect;
 
   let query = supabase
     .from("content_items")
     .select(select)
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .range(offset, offset + limit - 1);
 
-  if (kind) query = query.eq("kind", kind);
+  if (recruiting) {
+    query = query.eq("kind", "project").eq("projects.status", "looking_for_collaborators");
+  } else if (kind) {
+    query = query.eq("kind", kind);
+  }
   if (authorId) query = query.eq("author_id", authorId);
   if (!includeDrafts) query = query.eq("is_draft", false);
   if (tag) query = query.eq("tag_filter.tags.name", tag);

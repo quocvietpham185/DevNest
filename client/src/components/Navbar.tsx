@@ -37,7 +37,7 @@ export function Navbar() {
           DevNest
         </Link>
 
-        <nav className="flex items-center gap-4">
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <NavLink to="/" end className={navLinkClass}>
             Feed
           </NavLink>
@@ -47,6 +47,9 @@ export function Navbar() {
           <NavLink to="/repos" className={navLinkClass}>
             Repos
           </NavLink>
+          <NavLink to="/collaborations" className={navLinkClass}>
+            Tìm cộng tác
+          </NavLink>
           {isAdmin && (
             <NavLink to="/admin" className={navLinkClass}>
               Quản trị
@@ -54,11 +57,12 @@ export function Navbar() {
           )}
         </nav>
 
-        <form onSubmit={handleSearch} className="ml-auto min-w-0 flex-1 max-w-xs">
+        <form onSubmit={handleSearch} role="search" className="ml-auto min-w-36 flex-1 max-w-xs">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             type="search"
+            aria-label="Tìm kiếm trên DevNest"
             placeholder="Tìm kiếm..."
             className="w-full rounded-full border border-zinc-300 bg-zinc-50 px-4 py-1.5 text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
           />

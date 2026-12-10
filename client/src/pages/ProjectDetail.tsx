@@ -93,6 +93,11 @@ export function ProjectDetail() {
         <ReportButton contentId={item.id} authorId={item.authorId} />
       </div>
 
+      {item.status === "looking_for_collaborators" && (
+        <p className="rounded-xl bg-accent-50 p-4 text-sm text-accent-700 dark:bg-accent-700/20 dark:text-accent-400">
+          Bạn muốn tham gia? Hãy giới thiệu bản thân và phần bạn có thể hỗ trợ trong bình luận bên dưới.
+        </p>
+      )}
       <CommentSection contentId={item.id} />
     </article>
   );

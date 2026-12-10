@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { createProject } from "../lib/content";
 import { useSession } from "../hooks/useSession";
 import { ErrorState } from "../components/EmptyState";
@@ -13,9 +13,12 @@ const STATUS_OPTIONS = [
 export function NewProject() {
   const { session } = useSession();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [status, setStatus] = useState<(typeof STATUS_OPTIONS)[number]["value"]>("in_progress");
+  const [status, setStatus] = useState<(typeof STATUS_OPTIONS)[number]["value"]>(
+    params.get("recruiting") === "1" ? "looking_for_collaborators" : "in_progress",
+  );
   const [repoUrl, setRepoUrl] = useState("");
   const [demoUrl, setDemoUrl] = useState("");
   const [tags, setTags] = useState("");
@@ -72,6 +75,7 @@ export function NewProject() {
           <button
             type="button"
             key={opt.value}
+            aria-pressed={status === opt.value}
             onClick={() => setStatus(opt.value)}
             className={`rounded-full px-3 py-1.5 text-sm font-medium ${
               status === opt.value
@@ -83,6 +87,11 @@ export function NewProject() {
           </button>
         ))}
       </div>
+      {status === "looking_for_collaborators" && (
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Dự án sẽ xuất hiện trong mục Tìm cộng tác. Hãy ghi rõ bạn cần người hỗ trợ phần nào và công nghệ đang dùng.
+        </p>
+      )}
 
       <input
         value={repoUrl}
