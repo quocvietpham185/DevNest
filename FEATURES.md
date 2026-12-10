@@ -42,6 +42,7 @@
 - [x] Người hỏi đánh dấu 1 câu trả lời là "Best answer"
 - [x] Trạng thái câu hỏi: Chưa giải quyết / Đã giải quyết
 - [x] Sắp xếp: mới nhất / nhiều câu trả lời nhất
+- [x] Bảng Cần trợ giúp cho câu hỏi chưa có câu trả lời, lọc theo công nghệ và sắp xếp mới nhất hoặc chờ lâu nhất
 
 ### Repo Share (đơn giản hoá)
 - [x] Dán link GitHub repo, tự nhập title/mô tả/ghi chú cá nhân
