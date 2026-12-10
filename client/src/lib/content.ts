@@ -97,6 +97,8 @@ export async function fetchFeed(
     tags?: string[];
     kind?: ContentKind;
     recruiting?: boolean;
+    unanswered?: boolean;
+    oldestFirst?: boolean;
     authorId?: string;
     /** Include unpublished posts (RLS still limits them to their author). */
     includeDrafts?: boolean;
@@ -104,25 +106,30 @@ export async function fetchFeed(
     offset?: number;
   } = {},
 ) {
-  const { tag, tags, kind, recruiting = false, authorId, includeDrafts = false, limit = 20, offset = 0 } = opts;
+  const { tag, tags, kind, recruiting = false, unanswered = false, oldestFirst = false, authorId, includeDrafts = false, limit = 20, offset = 0 } = opts;
   const tagList = !tag && tags && tags.length > 0 ? [...new Set(tags.map((t) => t.trim().toLowerCase()).filter(Boolean))] : [];
   const hasTagFilter = Boolean(tag) || tagList.length > 0;
 
   // `tag_filter` is a second, inner-joined embed used only for filtering, so
   // the regular `content_tags` embed still returns every tag of each item.
-  const feedSelect = recruiting
-    ? FEED_SELECT.replace("projects (", "projects!inner (")
-    : FEED_SELECT;
-  const select = hasTagFilter ? `${feedSelect}, tag_filter:content_tags!inner ( tags!inner ( name ) )` : feedSelect;
+  let select = FEED_SELECT;
+  if (recruiting) select = select.replace("projects (", "projects!inner (");
+  if (unanswered) {
+    // A separate empty embed filters out questions with any answer before pagination.
+    select = `${select.replace("questions (", "questions!inner (")}, answer_filter:comments()`;
+  }
+  if (hasTagFilter) select += ", tag_filter:content_tags!inner ( tags!inner ( name ) )";
 
   let query = supabase
     .from("content_items")
     .select(select)
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
+    .order("created_at", { ascending: oldestFirst })
+    .order("id", { ascending: oldestFirst })
     .range(offset, offset + limit - 1);
 
-  if (recruiting) {
+  if (unanswered) {
+    query = query.eq("kind", "question").eq("questions.status", "open").is("answer_filter", null);
+  } else if (recruiting) {
     query = query.eq("kind", "project").eq("projects.status", "looking_for_collaborators");
   } else if (kind) {
     query = query.eq("kind", kind);
