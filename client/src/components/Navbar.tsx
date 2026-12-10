@@ -4,6 +4,7 @@ import { useSession } from "../hooks/useSession";
 import { useAccountStatus } from "../hooks/useAccountStatus";
 import { supabase } from "../lib/supabaseClient";
 import { ThemeToggle } from "./ThemeToggle";
+import { NotificationInbox } from "./NotificationInbox";
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `text-sm font-medium ${
@@ -32,7 +33,7 @@ export function Navbar() {
 
   return (
     <header className="border-b border-zinc-200 dark:border-zinc-800">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-6 py-4">
+      <div className="relative mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-6 py-4">
         <Link to="/" className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
           DevNest
         </Link>
@@ -94,6 +95,7 @@ export function Navbar() {
         )}
 
         <ThemeToggle />
+        {!loading && session && <NotificationInbox key={session.user.id} userId={session.user.id} />}
 
         {!loading &&
           (session ? (
