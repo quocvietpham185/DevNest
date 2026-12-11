@@ -8,6 +8,7 @@ import { CommentSection } from "../components/CommentSection";
 import { TagPill } from "../components/TagPill";
 import { ErrorState } from "../components/EmptyState";
 import { ContentOwnerActions } from "../components/ContentOwnerActions";
+import { ProjectTasks } from "../components/ProjectTasks";
 import { setPageMetadata } from "../lib/seo";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -33,7 +34,8 @@ export function ProjectDetail() {
   }, [item]);
 
   if (error) return <ErrorState message={error} />;
-  if (!item) return <p className="text-sm text-zinc-500 dark:text-zinc-400">Đang tải...</p>;
+  if (!item || item.id !== id) return <p className="text-sm text-zinc-500 dark:text-zinc-400">Đang tải...</p>;
+  if (item.kind !== "project") return <ErrorState message="Không tìm thấy dự án." />;
 
   return (
     <article className="flex flex-col gap-6">
@@ -92,6 +94,8 @@ export function ProjectDetail() {
         <BookmarkButton contentId={item.id} />
         <ReportButton contentId={item.id} authorId={item.authorId} />
       </div>
+
+      <ProjectTasks key={item.id} project={{ id: item.id, authorId: item.authorId }} />
 
       {item.status === "looking_for_collaborators" && (
         <p className="rounded-xl bg-accent-50 p-4 text-sm text-accent-700 dark:bg-accent-700/20 dark:text-accent-400">

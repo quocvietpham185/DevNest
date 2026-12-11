@@ -95,6 +95,7 @@ npm ci
 
 1. In the SQL Editor of a new Supabase project, run [`supabase/schema.sql`](./supabase/schema.sql). For a database already initialized with an older DevNest schema, use the [November 15 catch-up migration](./supabase/migrations/2026_11_15_security_fixes.sql).
    For an existing database, also apply the [notifications migration](./supabase/migrations/20261210000000_notifications.sql) to enable the inbox. Notifications start with new activity after the migration.
+   Apply the [project tasks migration](./supabase/migrations/20261211000000_project_tasks.sql) to enable beginner tasks for existing databases.
 2. Enable the Email provider for password-based sign-in. For local development, set the Auth **Site URL** to `http://localhost:5173`. [Supabase redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls)
 3. To enable GitHub sign-in, register a GitHub OAuth app with the callback URL shown in Supabase's GitHub provider settings. Enter the OAuth app's client ID and secret in Supabase. [Supabase GitHub sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-github)
 4. To enable editor image uploads, create a public Storage bucket named `post-images`. Configure `INSERT`, `SELECT`, and `UPDATE` policies on `storage.objects` for authenticated users, scoped to that bucket and each user's own directory (`<user-id>/`). The editor uses upsert and embeds the public image URL. [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control)

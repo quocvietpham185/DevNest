@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { EmptyState, ErrorState } from "../components/EmptyState";
 import { useSession } from "../hooks/useSession";
 import { fetchFeed, type FeedItem } from "../lib/content";
+import { ProjectTasks } from "../components/ProjectTasks";
 
 const PAGE_SIZE = 20;
 const NEW_PROJECT_URL = "/projects/new?recruiting=1";
@@ -15,6 +16,7 @@ function tagUrl(tag: string) {
 export function Collaborations() {
   const [params, setParams] = useSearchParams();
   const tag = params.get("tag")?.trim().replace(/^#/, "").toLowerCase() || "";
+  const tasksView = params.get("view") === "tasks";
   const { session, loading } = useSession();
 
   function filterByTag(event: FormEvent<HTMLFormElement>) {
@@ -40,22 +42,31 @@ export function Collaborations() {
         )}
       </header>
 
-      <form key={`filter:${tag}`} onSubmit={filterByTag} className="flex flex-wrap items-end gap-2">
-        <label className="flex min-w-0 grow basis-44 flex-col gap-1.5 text-sm font-medium text-zinc-800 sm:max-w-xs dark:text-zinc-200">
-          Công nghệ
-          <input
-            name="tag"
-            type="search"
-            defaultValue={tag}
-            placeholder="Ví dụ: react"
-            className="min-h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 focus-visible:outline-2 focus-visible:outline-accent-500 dark:border-zinc-700 dark:bg-zinc-950"
-          />
-        </label>
-        <button type="submit" className={buttonClass}>Lọc</button>
-        {tag && <Link to="/collaborations" className="inline-flex min-h-10 items-center px-2 text-sm underline dark:text-zinc-200">Bỏ lọc</Link>}
-      </form>
+      <nav aria-label="Tìm cộng tác" className="flex flex-wrap gap-2 text-sm font-medium">
+        <Link to={tag ? tagUrl(tag) : "/collaborations"} aria-current={tasksView ? undefined : "page"} className={tasksView ? "px-4 py-2 underline dark:text-zinc-200" : buttonClass}>Dự án tuyển cộng tác</Link>
+        <Link to={`/collaborations?${new URLSearchParams({ view: "tasks", ...(tag ? { tag } : {}) })}`} aria-current={tasksView ? "page" : undefined} className={tasksView ? buttonClass : "px-4 py-2 underline dark:text-zinc-200"}>Việc nhỏ</Link>
+      </nav>
 
-      <RecruitingProjects key={`projects:${tag}`} tag={tag} />
+      {tasksView ? <ProjectTasks /> : (
+        <>
+          <form key={`filter:${tag}`} onSubmit={filterByTag} className="flex flex-wrap items-end gap-2">
+            <label className="flex min-w-0 grow basis-44 flex-col gap-1.5 text-sm font-medium text-zinc-800 sm:max-w-xs dark:text-zinc-200">
+              Công nghệ
+              <input
+                name="tag"
+                type="search"
+                defaultValue={tag}
+                placeholder="Ví dụ: react"
+                className="min-h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 focus-visible:outline-2 focus-visible:outline-accent-500 dark:border-zinc-700 dark:bg-zinc-950"
+              />
+            </label>
+            <button type="submit" className={buttonClass}>Lọc</button>
+            {tag && <Link to="/collaborations" className="inline-flex min-h-10 items-center px-2 text-sm underline dark:text-zinc-200">Bỏ lọc</Link>}
+          </form>
+
+          <RecruitingProjects key={`projects:${tag}`} tag={tag} />
+        </>
+      )}
     </div>
   );
 }
