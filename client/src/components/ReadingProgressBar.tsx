@@ -24,12 +24,11 @@ export function ReadingProgressBar() {
   if (progress <= 0) return null;
 
   return (
-    <div className="fixed top-0 left-0 z-50 h-1 w-full bg-transparent">
+    <div className="fixed top-0 left-0 z-50 h-[2px] w-full bg-transparent">
       <div
-        className="h-full bg-accent-500 transition-all duration-100 ease-out dark:bg-accent-400"
-        style={{ width: `${progress}%` }}
+        className="h-full origin-left bg-[#111111] transition-transform duration-100 ease-out dark:bg-[#F5F4F0]"
+        style={{ transform: `scaleX(${progress / 100})` }}
       />
     </div>
   );
 }
-

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "../lib/supabaseClient";
 import { ErrorState } from "../components/EmptyState";
 
@@ -23,37 +24,39 @@ function dateLabel(day: string, long = false) {
 }
 
 export function Pulse() {
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const days = params.get("days") === "30" ? 30 : 7;
 
   return (
-    <article className="min-w-0 space-y-5 bg-[#0e100c] p-4 text-[#eef0e6] sm:p-7">
+    <article className="min-w-0 space-y-5 rounded-[10px] border border-[#35372f] bg-[#0e100c] p-4 text-[#eef0e6] sm:p-7">
       <header className="flex flex-wrap items-end justify-between gap-5 border-b border-[#35372f] pb-5">
         <div>
           <h1 className="text-[clamp(2.25rem,7vw,4.6rem)] leading-[0.97] font-bold tracking-[-0.065em]">DevNest <span className="text-[#d4f287]">Pulse</span></h1>
-          <p className="mt-3 text-sm leading-6 text-[#b8bdad]">Theo dõi hoạt động và tìm nơi để đóng góp cho cộng đồng.</p>
+          <p className="mt-3 text-sm leading-6 text-[#b8bdad]">{t("pulse.subtitle")}</p>
         </div>
-        <div className="inline-flex border border-[#454938] p-1" role="group" aria-label="Khoảng thời gian">
+        <div className="inline-flex border border-[#454938] p-1" role="group" aria-label={t("pulse.rangeAria")}>
           {[7, 30].map((option) => (
             <button key={option} type="button" aria-pressed={option === days}
               onClick={() => setParams(option === 30 ? { days: "30" } : {})}
               className={`min-h-10 px-3 font-mono text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[#d4f287] ${option === days ? "bg-[#d4f287] text-[#151a0d]" : "text-[#c9cdbc] hover:bg-[#272b20]"}`}>
-              {option} ngày
+              {t("pulse.daysOption", { days: option })}
             </button>
           ))}
         </div>
       </header>
       <PulseResults key={days} days={days} />
-      <nav aria-label="Tham gia cộng đồng" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[#35372f] pt-4 text-sm text-[#d4f287]">
-        <Link className="underline underline-offset-4" to="/questions?view=help">Câu hỏi cần trợ giúp</Link>
-        <Link className="underline underline-offset-4" to="/collaborations?view=tasks">Việc nhỏ đang mở</Link>
-        <Link className="underline underline-offset-4" to="/challenges">Thử thách cộng đồng</Link>
+      <nav aria-label="Community links" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-[#35372f] pt-4 text-sm text-[#d4f287]">
+        <Link className="underline underline-offset-4" to="/questions?view=help">{t("pulse.footerHelp")}</Link>
+        <Link className="underline underline-offset-4" to="/collaborations?view=tasks">{t("pulse.footerTasks")}</Link>
+        <Link className="underline underline-offset-4" to="/challenges">{t("pulse.footerChallenges")}</Link>
       </nav>
     </article>
   );
 }
 
 function PulseResults({ days }: { days: 7 | 30 }) {
+  const { t } = useTranslation();
   const [data, setData] = useState<PulseData>();
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -71,17 +74,17 @@ function PulseResults({ days }: { days: 7 | 30 }) {
 
   if (error) return (
     <div role="alert">
-      <ErrorState message="Không tải được số liệu cộng đồng." />
-      <button className="mt-3 text-sm text-[#d4f287] underline" onClick={() => { setError(false); setAttempt((value) => value + 1); }}>Thử lại</button>
+      <ErrorState message={t("pulse.loadError")} />
+      <button className="mt-3 text-sm text-[#d4f287] underline" onClick={() => { setError(false); setAttempt((value) => value + 1); }}>{t("actions.retry")}</button>
     </div>
   );
-  if (!data) return <p role="status" className={`${panel} p-5 text-sm text-[#b8bdad]`}>Đang tải số liệu cộng đồng…</p>;
+  if (!data) return <p role="status" className={`${panel} p-5 text-sm text-[#b8bdad]`}>{t("pulse.loading")}</p>;
 
   const metrics = [
-    { label: "Bài viết mới", value: data.posts, note: `Trong ${days} ngày`, to: "/?kind=post" },
-    { label: "Câu hỏi mới", value: data.questions, note: `Trong ${days} ngày`, to: "/questions" },
-    { label: "Đã giải quyết", value: data.resolved, note: "Trong số câu hỏi mới", to: "/questions" },
-    { label: "Việc nhỏ đang mở", value: data.openTasks, note: "Chưa có người nhận", to: "/collaborations?view=tasks" },
+    { label: t("pulse.newPosts"), value: data.posts, note: t("pulse.inDays", { days }), to: "/?kind=post" },
+    { label: t("pulse.newQuestions"), value: data.questions, note: t("pulse.inDays", { days }), to: "/questions" },
+    { label: t("pulse.resolved"), value: data.resolved, note: t("pulse.amongQuestions"), to: "/questions" },
+    { label: t("pulse.openTasks"), value: data.openTasks, note: t("pulse.unclaimed"), to: "/collaborations?view=tasks" },
   ];
   const maxTag = data.tags[0]?.total ?? 1;
 
@@ -102,10 +105,10 @@ function PulseResults({ days }: { days: 7 | 30 }) {
         <ActivityChart daily={data.daily} />
         <section className={`${panel} space-y-4 p-4 sm:p-5`} aria-labelledby="pulse-tags">
           <div>
-            <h2 id="pulse-tags" className="text-lg font-semibold">Top chủ đề</h2>
-            <p className="mt-1 text-xs text-[#b8bdad]">Theo số nội dung công khai trong kỳ</p>
+            <h2 id="pulse-tags" className="text-lg font-semibold">{t("pulse.topTopics")}</h2>
+            <p className="mt-1 text-xs text-[#b8bdad]">{t("pulse.topTopicsSub")}</p>
           </div>
-          {data.tags.length === 0 ? <p className="text-sm text-[#b8bdad]">Chưa có nội dung gắn chủ đề trong kỳ này.</p> : (
+          {data.tags.length === 0 ? <p className="text-sm text-[#b8bdad]">{t("pulse.noTopics")}</p> : (
             <ol className="space-y-2">
               {data.tags.map((tag) => (
                 <li key={tag.name}>
