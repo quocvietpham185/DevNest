@@ -25,6 +25,7 @@ const PostDetail = lazy(() => import("./pages/PostDetail").then(({ PostDetail })
 const QuestionDetail = lazy(() => import("./pages/QuestionDetail").then(({ QuestionDetail }) => ({ default: QuestionDetail })));
 const RepoDetail = lazy(() => import("./pages/RepoDetail").then(({ RepoDetail }) => ({ default: RepoDetail })));
 const Pulse = lazy(() => import("./pages/Pulse").then(({ Pulse }) => ({ default: Pulse })));
+const TrendingRepos = lazy(() => import("./pages/TrendingRepos").then(({ TrendingRepos }) => ({ default: TrendingRepos })));
 
 export function App() {
   const { isBanned, bannedReason } = useAccountStatus();
@@ -56,6 +57,7 @@ export function App() {
             <Route path="/questions/:id" element={<QuestionDetail />} />
             <Route path="/share-repo" element={<ShareRepo />} />
             <Route path="/repos" element={<RepoList />} />
+            <Route path="/repos/trending" element={<TrendingRepos />} />
             <Route path="/repos/:id" element={<RepoDetail />} />
             <Route path="/post/:id/edit" element={<EditContent />} />
             <Route path="/project/:id/edit" element={<EditContent />} />

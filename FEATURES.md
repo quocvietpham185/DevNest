@@ -103,6 +103,7 @@
 - [x] Việc nhỏ cho người mới trong mục Tìm cộng tác, có người phụ trách và trạng thái trên từng dự án
 - [x] Thử thách cộng đồng với đề bài, hạn nộp, dự án dự thi và bình chọn bằng lượt thích
 - [x] DevNest Pulse với số liệu cộng đồng, biểu đồ theo ngày và top chủ đề cho kỳ 7 hoặc 30 ngày
+- [x] Repo nổi bật tuần này, xếp hạng theo lượt lưu và bình luận trong 7 ngày, có lọc theo ngôn ngữ
 - [ ] Job board cho tin tuyển dụng
 - [ ] Public API cho bên thứ ba
 - [ ] Cross-post sang Twitter/X, LinkedIn
