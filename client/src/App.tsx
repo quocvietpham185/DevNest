@@ -24,6 +24,7 @@ const EditContent = lazy(() => import("./pages/EditContent").then(({ EditContent
 const PostDetail = lazy(() => import("./pages/PostDetail").then(({ PostDetail }) => ({ default: PostDetail })));
 const QuestionDetail = lazy(() => import("./pages/QuestionDetail").then(({ QuestionDetail }) => ({ default: QuestionDetail })));
 const RepoDetail = lazy(() => import("./pages/RepoDetail").then(({ RepoDetail }) => ({ default: RepoDetail })));
+const Pulse = lazy(() => import("./pages/Pulse").then(({ Pulse }) => ({ default: Pulse })));
 
 export function App() {
   const { isBanned, bannedReason } = useAccountStatus();
@@ -48,6 +49,7 @@ export function App() {
             <Route path="/collaborations" element={<Collaborations />} />
             <Route path="/challenges" element={<Challenges />} />
             <Route path="/challenges/:id" element={<ChallengeDetail />} />
+            <Route path="/pulse" element={<Pulse />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/questions" element={<QuestionList />} />
             <Route path="/questions/new" element={<NewQuestion />} />
