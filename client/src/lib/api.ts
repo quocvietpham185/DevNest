@@ -23,6 +23,9 @@ export interface FullReadme {
   content: string;
   name: string;
   size: number;
+  path?: string;
+  htmlUrl?: string | null;
+  downloadUrl?: string | null;
 }
 
 export interface GitHubUserProfile {
@@ -55,11 +58,12 @@ export interface GitHubActivityEvent {
 }
 
 /** Calls the Express backend, which proxies the GitHub API. */
-export async function lookupRepo(repoUrl: string): Promise<RepoMetadata> {
+export async function lookupRepo(repoUrl: string, signal = AbortSignal.timeout(8_000)): Promise<RepoMetadata> {
   const response = await fetch(`${API_BASE_URL}/api/repos/lookup`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ repoUrl }),
+    signal,
   });
 
   const data = await response.json();

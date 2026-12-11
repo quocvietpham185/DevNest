@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useSession } from "../hooks/useSession";
 import { useAccountStatus } from "../hooks/useAccountStatus";
@@ -15,7 +15,7 @@ const NEW_LINKS = [
   { to: "/blog/new", label: "Bài viết" },
   { to: "/projects/new", label: "Project" },
   { to: "/questions/new", label: "Câu hỏi" },
-  { to: "/share-repo", label: "Repo" },
+  { to: "/share-repo", label: "Chia sẻ repo" },
 ];
 
 export function Navbar() {
@@ -24,7 +24,17 @@ export function Navbar() {
   const profileHandle = username ?? session?.user.user_metadata.user_name ?? null;
   const [query, setQuery] = useState("");
   const [newMenuOpen, setNewMenuOpen] = useState(false);
+  const newMenu = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!newMenuOpen) return;
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (event.target instanceof Node && !newMenu.current?.contains(event.target)) setNewMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    return () => document.removeEventListener("pointerdown", closeOnOutsideClick);
+  }, [newMenuOpen]);
 
   function handleSearch(e: FormEvent) {
     e.preventDefault();
@@ -73,20 +83,35 @@ export function Navbar() {
         </form>
 
         {!loading && session && (
-          <div className="relative">
+          <div
+            ref={newMenu}
+            className="relative"
+            onBlur={(event) => {
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setNewMenuOpen(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && newMenuOpen) {
+                setNewMenuOpen(false);
+                event.currentTarget.querySelector("button")?.focus();
+              }
+            }}
+          >
             <button
+              type="button"
+              aria-expanded={newMenuOpen}
+              aria-controls="new-content-links"
               onClick={() => setNewMenuOpen((v) => !v)}
-              onBlur={() => setTimeout(() => setNewMenuOpen(false), 150)}
               className="rounded-full bg-accent-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-600"
             >
               + Đăng
             </button>
             {newMenuOpen && (
-              <div className="absolute right-0 z-10 mt-2 w-40 rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
+              <div id="new-content-links" className="absolute right-0 z-10 mt-2 w-40 rounded-2xl border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-950">
                 {NEW_LINKS.map((link) => (
                   <Link
                     key={link.to}
                     to={link.to}
+                    onClick={() => setNewMenuOpen(false)}
                     className="block rounded-xl px-3 py-2 text-sm text-zinc-700 hover:bg-accent-50 hover:text-accent-700 dark:text-zinc-300 dark:hover:bg-accent-700/20"
                   >
                     {link.label}
