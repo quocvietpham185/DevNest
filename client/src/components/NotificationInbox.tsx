@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "../lib/supabaseClient";
 import type { ContentKind } from "../lib/content";
+import { IconBell } from "./Icons";
 
 const PAGE_SIZE = 15;
 const CONTENT_PATH: Record<ContentKind, string> = {
@@ -10,15 +12,11 @@ const CONTENT_PATH: Record<ContentKind, string> = {
   question: "questions",
   repo: "repos",
 };
-const MESSAGE = {
-  comment: "đã bình luận về",
-  answer: "đã trả lời câu hỏi",
-  follow: "đã theo dõi bạn",
-};
+type NotificationKind = "comment" | "answer" | "follow";
 
 type Notification = {
   id: string;
-  kind: keyof typeof MESSAGE;
+  kind: NotificationKind;
   created_at: string;
   read_at: string | null;
   actor: { username: string } | null;
@@ -32,6 +30,8 @@ function notificationLink(item: Notification) {
 }
 
 export function NotificationInbox({ userId }: { userId: string }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith("vi") ? "vi-VN" : "en-US";
   const location = useLocation();
   const [openedAt, setOpenedAt] = useState<typeof location | null>(null);
   const open = openedAt === location;
@@ -139,44 +139,87 @@ export function NotificationInbox({ userId }: { userId: string }) {
         type="button"
         aria-expanded={open}
         aria-controls={open ? "notification-inbox" : undefined}
-        aria-label={unread ? `Thông báo, ${unread} chưa đọc` : "Thông báo"}
+        aria-label={unread ? t("notifications.unreadAria", { count: unread }) : t("notifications.title")}
         onClick={() => {
           if (!open) setLoading(true);
           setOpenedAt(open ? null : location);
         }}
-        className="inline-flex min-h-9 items-center gap-2 rounded-full border border-zinc-200 px-3 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-900"
+        className="btn-secondary h-7 px-2.5 text-xs"
       >
-        Thông báo
+        <IconBell className="h-3.5 w-3.5 text-[#787774]" />
+        <span className="hidden sm:inline">{t("notifications.title")}</span>
         {unread > 0 && (
-          <span aria-hidden="true" className="rounded-full bg-accent-600 px-2 py-0.5 text-xs text-white">{unread > 99 ? "99+" : unread}</span>
+          <span
+            aria-hidden="true"
+            className="rounded-full bg-[#FDEBEC] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#9F2F2D] dark:bg-[#3A1B1D] dark:text-[#F5B5B7]"
+          >
+            {unread > 99 ? "99+" : unread}
+          </span>
         )}
       </button>
       {open && (
-        <section id="notification-inbox" aria-labelledby="notification-title" className="absolute inset-x-4 z-30 mt-2 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-lg sm:left-auto sm:right-6 sm:w-96 dark:border-zinc-800 dark:bg-zinc-950">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
-            <h2 id="notification-title" className="font-semibold text-zinc-950 dark:text-zinc-50">Thông báo</h2>
-            <button type="button" disabled={saving || !unread} onClick={() => void markRead()} className="text-sm font-medium text-accent-600 hover:underline disabled:opacity-50 dark:text-accent-400">
-              Đánh dấu tất cả đã đọc
+        <section
+          id="notification-inbox"
+          aria-labelledby="notification-title"
+          className="animate-popover-in absolute inset-x-4 z-30 mt-2 overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-white sm:left-auto sm:right-6 sm:w-96 dark:border-[#2A2A28] dark:bg-[#191918]"
+          style={{ boxShadow: "0 4px 18px rgba(0,0,0,0.06)" }}
+        >
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAEAEA] px-4 py-3 dark:border-[#2A2A28]">
+            <h2 id="notification-title" className="text-sm font-semibold text-[#111111] dark:text-[#F5F4F0]">
+              {t("notifications.title")}
+            </h2>
+            <button
+              type="button"
+              disabled={saving || !unread}
+              onClick={() => void markRead()}
+              className="text-xs font-medium text-[#346538] underline-offset-4 hover:underline disabled:opacity-40 dark:text-[#84B889]"
+            >
+              {t("notifications.markAllRead")}
             </button>
           </header>
           <div className="max-h-[55vh] overflow-y-auto overscroll-contain">
-            {error && <p role="alert" className="px-4 py-3 text-sm text-red-700 dark:text-red-300">
-              Không tải được thông báo. <button type="button" className="underline" onClick={() => setRevision((current) => current + 1)}>Thử lại</button>
-            </p>}
-            {saveError && <p role="alert" className="px-4 py-3 text-sm text-red-700 dark:text-red-300">Không cập nhật được trạng thái đã đọc.</p>}
-            {loading && items.length === 0 && <p role="status" className="px-4 py-5 text-sm text-zinc-600 dark:text-zinc-400">Đang tải thông báo…</p>}
-            {!loading && !error && items.length === 0 && <p className="px-4 py-5 text-sm text-zinc-600 dark:text-zinc-400">Bạn chưa có thông báo nào.</p>}
-            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+            {error && (
+              <p role="alert" className="bg-[#FDEBEC] px-4 py-3 text-xs text-[#9F2F2D] dark:bg-[#2B1516] dark:text-[#F5B5B7]">
+                {t("notifications.loadError")}{" "}
+                <button type="button" className="underline" onClick={() => setRevision((current) => current + 1)}>
+                  {t("notifications.retry")}
+                </button>
+              </p>
+            )}
+            {saveError && (
+              <p role="alert" className="bg-[#FDEBEC] px-4 py-3 text-xs text-[#9F2F2D] dark:bg-[#2B1516] dark:text-[#F5B5B7]">
+                {t("notifications.saveError")}
+              </p>
+            )}
+            {loading && items.length === 0 && (
+              <p role="status" className="px-4 py-5 text-xs text-[#787774] dark:text-[#9B9A97]">
+                {t("notifications.loading")}
+              </p>
+            )}
+            {!loading && !error && items.length === 0 && (
+              <p className="px-4 py-6 text-center text-xs text-[#787774] dark:text-[#9B9A97]">
+                {t("notifications.empty")}
+              </p>
+            )}
+            <ul className="divide-y divide-[#EAEAEA] dark:divide-[#2A2A28]">
               {items.map((item) => {
                 const href = notificationLink(item);
                 const message = (
                   <>
-                    <span className="font-semibold">@{item.actor?.username ?? "thành viên"}</span>{" "}
-                    {MESSAGE[item.kind]}{item.kind !== "follow" && ` “${item.content?.title ?? "Nội dung không còn hiển thị"}”`}
+                    <span className="font-semibold text-[#111111] dark:text-[#F5F4F0]">
+                      @{item.actor?.username ?? t("notifications.member")}
+                    </span>{" "}
+                    {t(`notifications.kind.${item.kind}`)}
+                    {item.kind !== "follow" && ` “${item.content?.title ?? t("notifications.unavailableContent")}”`}
                   </>
                 );
                 return (
-                  <li key={item.id} className={`px-4 py-3 text-sm wrap-anywhere text-zinc-800 dark:text-zinc-200 ${item.read_at ? "" : "bg-accent-50 dark:bg-accent-700/15"}`}>
+                  <li
+                    key={item.id}
+                    className={`px-4 py-3 text-xs leading-relaxed wrap-anywhere text-[#2F3437] transition-colors dark:text-[#D5D4D0] ${
+                      item.read_at ? "" : "bg-[#EDF3EC]/60 dark:bg-[#1E2B1F]/40"
+                    }`}
+                  >
                     {href ? (
                       <Link
                         to={href}
@@ -188,16 +231,26 @@ export function NotificationInbox({ userId }: { userId: string }) {
                       >
                         {message}
                       </Link>
-                    ) : <p>{message}</p>}
-                    <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                      <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString("vi-VN")}</time>
-                      {!item.read_at && " · Chưa đọc"}
+                    ) : (
+                      <p>{message}</p>
+                    )}
+                    <p className="mt-1 font-mono text-[11px] text-[#787774] dark:text-[#9B9A97]">
+                      <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString(locale)}</time>
+                      {!item.read_at && ` · ${t("notifications.unreadDot")}`}
                     </p>
                   </li>
                 );
               })}
             </ul>
-            {hasMore && <button type="button" className="w-full border-t border-zinc-200 px-4 py-2 text-sm font-medium text-accent-600 hover:underline dark:border-zinc-800 dark:text-accent-400" onClick={() => setLimit((current) => current + PAGE_SIZE)}>Xem thêm</button>}
+            {hasMore && (
+              <button
+                type="button"
+                className="w-full border-t border-[#EAEAEA] px-4 py-2.5 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] dark:border-[#2A2A28] dark:text-[#E3E2DE] dark:hover:bg-[#232321]"
+                onClick={() => setLimit((current) => current + PAGE_SIZE)}
+              >
+                {t("notifications.loadMore")}
+              </button>
+            )}
           </div>
         </section>
       )}

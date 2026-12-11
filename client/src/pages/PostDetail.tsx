@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
@@ -13,9 +14,11 @@ import { ErrorState } from "../components/EmptyState";
 import { ContentOwnerActions } from "../components/ContentOwnerActions";
 import { ReadingProgressBar } from "../components/ReadingProgressBar";
 import { CodeBlock } from "../components/CodeBlock";
+import { IconClock } from "../components/Icons";
 import { setPageMetadata } from "../lib/seo";
 
 export function PostDetail() {
+  const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const [item, setItem] = useState<FeedItem | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -24,26 +27,53 @@ export function PostDetail() {
     if (!id) return;
     fetchContentById(id)
       .then(setItem)
-      .catch((err) => setError(err instanceof Error ? err.message : "Không tìm thấy bài viết"));
-  }, [id]);
+      .catch((err) => setError(err instanceof Error ? err.message : t("postDetail.notFound")));
+  }, [id, t]);
 
   useEffect(() => {
     if (item) setPageMetadata(item.title, item.excerpt ?? undefined);
   }, [item]);
 
   if (error) return <ErrorState message={error} />;
-  if (!item) return <p className="text-sm text-zinc-500 dark:text-zinc-400">Đang tải...</p>;
+  if (!item) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-4">
+        <div className="skeleton-shimmer h-9 w-3/4 rounded-[6px] bg-[#EAEAEA] dark:bg-[#232321]" />
+        <div className="skeleton-shimmer h-4 w-48 rounded-full bg-[#EAEAEA] dark:bg-[#232321]" />
+        <div className="skeleton-shimmer h-64 w-full rounded-[10px] bg-[#EAEAEA]/70 dark:bg-[#1D1D1B]" />
+      </div>
+    );
+  }
+
+  const readMinutes = item.bodyMarkdown
+    ? Math.max(1, Math.ceil(item.bodyMarkdown.trim().split(/\s+/).length / 200))
+    : null;
 
   return (
-    <article className="flex flex-col gap-6">
+    <article className="mx-auto flex max-w-3xl flex-col gap-8">
       <ReadingProgressBar />
-      <header>
-        <h1 className="text-2xl font-semibold text-zinc-950 dark:text-zinc-50">{item.title}</h1>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+      <header className="border-b border-[#EAEAEA] pb-6 dark:border-[#2A2A28]">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="rounded-full bg-[#EDF3EC] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#346538] dark:bg-[#1E2B1F] dark:text-[#A3CFA7]">
+            {t("content.kinds.post")}
+          </span>
+          {readMinutes && (
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-[#787774] dark:text-[#9B9A97]">
+              <IconClock className="h-3.5 w-3.5" />
+              <span>{t("postDetail.readTime", { minutes: readMinutes })}</span>
+            </span>
+          )}
+        </div>
+
+        <h1 className="font-editorial mt-3.5 text-3xl font-medium text-[#111111] sm:text-4xl dark:text-[#F5F4F0]">
+          {item.title}
+        </h1>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs text-[#787774] dark:text-[#9B9A97]">
           {item.author && (
             <Link
               to={`/u/${encodeURIComponent(item.author.username)}`}
-              className="hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
+              className="font-medium text-[#111111] hover:underline dark:text-[#F5F4F0]"
             >
               @{item.author.username}
             </Link>
@@ -52,29 +82,28 @@ export function PostDetail() {
             <TagPill key={tag} tag={tag} />
           ))}
         </div>
-        <div className="mt-3"><ContentOwnerActions item={item} editPath={`/post/${item.id}/edit`} afterDelete="/" /></div>
+
+        <div className="mt-4">
+          <ContentOwnerActions item={item} editPath={`/post/${item.id}/edit`} afterDelete="/" />
+        </div>
       </header>
 
-      <div className="markdown-body text-[15px] dark:text-zinc-200">
-        {item.bodyMarkdown && (
-          <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-3 py-1 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-            <span>⏱️</span>
-            <span>Thời gian đọc: khoảng {Math.max(1, Math.ceil(item.bodyMarkdown.trim().split(/\s+/).length / 200))} phút</span>
-          </div>
-        )}
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          rehypePlugins={[rehypeHighlight]}
-          components={{
-            code: CodeBlock,
-            pre: ({ children }) => <>{children}</>,
-          }}
-        >
-          {item.bodyMarkdown ?? ""}
-        </ReactMarkdown>
+      <div className="editorial-card p-6 sm:p-9">
+        <div className="markdown-body text-[15.5px] text-[#2F3437] dark:text-[#E3E2DE]">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            rehypePlugins={[rehypeHighlight]}
+            components={{
+              code: CodeBlock,
+              pre: ({ children }) => <>{children}</>,
+            }}
+          >
+            {item.bodyMarkdown ?? ""}
+          </ReactMarkdown>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+      <div className="flex flex-wrap items-center gap-2.5 border-t border-[#EAEAEA] pt-5 dark:border-[#2A2A28]">
         <LikeButton contentId={item.id} />
         <BookmarkButton contentId={item.id} />
         <ReportButton contentId={item.id} authorId={item.authorId} />
