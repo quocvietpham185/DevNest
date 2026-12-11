@@ -61,6 +61,43 @@ test("search opens a repository and summarizes its README through the real local
   await expect(page.getByText(readme.split("\n")[1], { exact: false })).toHaveCount(2);
 });
 
+test("README HTML renders with repository-relative assets and safe markup", async ({ page }) => {
+  const htmlReadme = [
+    '<p align="center"><img src="./logo.svg" width="64" alt="DevNest logo"></p>',
+    '<h1 align="center" style="color: red">DevNest toolkit</h1>',
+    '<p><a href="/client/">Frontend source</a></p>',
+    '<iframe title="Embedded preview"></iframe>',
+    "",
+    "[Setup guide](./setup.md)",
+  ].join("\n");
+  await page.route("http://127.0.0.1:4180/api/repos/readme?**", (route) => route.fulfill({
+    json: {
+      name: "README.md",
+      content: htmlReadme,
+      size: Buffer.byteLength(htmlReadme),
+      path: "docs/README.md",
+      htmlUrl: "https://github.com/example/devnest-toolkit/blob/main/docs/README.md",
+      downloadUrl: "https://raw.githubusercontent.com/example/devnest-toolkit/main/docs/README.md",
+    },
+  }));
+  const logoUrl = "https://raw.githubusercontent.com/example/devnest-toolkit/main/docs/logo.svg";
+  await page.route(logoUrl, (route) => route.fulfill({
+    contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><circle cx="32" cy="32" r="20"/></svg>',
+  }));
+
+  await openRepository(page);
+  const heading = page.getByRole("heading", { name: "DevNest toolkit" });
+  await expect(heading).toHaveAttribute("align", "center");
+  expect(await heading.getAttribute("style")).toBeNull();
+  await expect(page.getByRole("img", { name: "DevNest logo" })).toHaveAttribute("src", logoUrl);
+  await expect(page.getByRole("link", { name: "Frontend source" }))
+    .toHaveAttribute("href", "https://github.com/example/devnest-toolkit/tree/main/client/");
+  await expect(page.getByRole("link", { name: "Setup guide" }))
+    .toHaveAttribute("href", "https://github.com/example/devnest-toolkit/blob/main/docs/setup.md");
+  await expect(page.locator("iframe")).toHaveCount(0);
+});
+
 test("the repository page displays a summary error and supports retry", async ({ page }) => {
   await openRepository(page);
   await page.route("**/api/ai/summarize", (route) =>
