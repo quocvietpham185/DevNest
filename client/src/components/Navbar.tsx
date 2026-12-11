@@ -51,6 +51,9 @@ export function Navbar() {
           <NavLink to="/collaborations" className={navLinkClass}>
             Tìm cộng tác
           </NavLink>
+          <NavLink to="/challenges" className={navLinkClass}>
+            Thử thách
+          </NavLink>
           {isAdmin && (
             <NavLink to="/admin" className={navLinkClass}>
               Quản trị
