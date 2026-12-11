@@ -17,6 +17,9 @@ export interface FullReadme {
   content: string;
   name: string;
   size: number;
+  path: string;
+  htmlUrl: string | null;
+  downloadUrl: string | null;
 }
 
 export interface GitHubUserProfile {
@@ -121,6 +124,9 @@ export async function fetchRepoReadme(ownerAndName: string): Promise<FullReadme>
         content: decoded,
         name: readme.name,
         size: readme.size,
+        path: readme.path,
+        htmlUrl: readme.html_url,
+        downloadUrl: readme.download_url,
       };
     },
     15 * 60 * 1000 // Cache README for 15 minutes
