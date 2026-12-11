@@ -101,6 +101,7 @@
 - [x] Huy hiệu Q&A công khai trên hồ sơ theo số câu trả lời được chấp nhận (1, 5, 25)
 - [x] Mục Tìm cộng tác cho dự án cộng đồng, có bộ lọc theo công nghệ và trao đổi ở trang dự án
 - [x] Việc nhỏ cho người mới trong mục Tìm cộng tác, có người phụ trách và trạng thái trên từng dự án
+- [x] Thử thách cộng đồng với đề bài, hạn nộp, dự án dự thi và bình chọn bằng lượt thích
 - [ ] Job board cho tin tuyển dụng
 - [ ] Public API cho bên thứ ba
 - [ ] Cross-post sang Twitter/X, LinkedIn
