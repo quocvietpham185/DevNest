@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { EmptyState, ErrorState } from "../components/EmptyState";
 import { LikeButton } from "../components/LikeButton";
 import { useAccountStatus } from "../hooks/useAccountStatus";
@@ -14,10 +15,9 @@ type Entry = {
 type Project = { id: string; title: string };
 
 const PAGE_SIZE = 20;
-const panel = "rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950";
-const field = "min-w-0 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950";
-const button = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent-600 px-4 text-sm font-medium text-white hover:bg-accent-700 disabled:opacity-50";
-const deadlineFormat = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" });
+const panel = "editorial-card p-6";
+const field = "min-w-0 rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] px-3 py-2 text-sm text-[#111111] outline-none transition-colors focus:border-[#111111] dark:border-[#2A2A28] dark:bg-[#111110] dark:text-[#F5F4F0] dark:focus:border-[#9B9A97]";
+const button = "btn-primary min-h-9 px-4 text-xs disabled:opacity-50";
 
 function webUrl(value: string | null) {
   if (!value) return null;
@@ -30,13 +30,24 @@ function webUrl(value: string | null) {
 }
 
 function Deadline({ deadline, now }: { deadline: string; now: number }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language.startsWith("vi") ? "vi-VN" : "en-US";
   const open = Date.parse(deadline) > now;
+  const formatted = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(Date.parse(deadline));
   return (
-    <p className="flex flex-wrap items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
-      <span className="rounded-full bg-accent-50 px-2.5 py-1 text-xs font-medium text-accent-700 dark:bg-accent-700/20 dark:text-accent-400">
-        {open ? "Đang nhận bài" : "Đã kết thúc"}
+    <p className="flex flex-wrap items-center gap-2 text-xs text-[#787774] dark:text-[#9B9A97]">
+      <span
+        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] ${
+          open
+            ? "bg-[#EDF3EC] text-[#346538] dark:bg-[#1E2B1F] dark:text-[#A3CFA7]"
+            : "bg-[#F7F6F3] text-[#787774] dark:bg-[#232321] dark:text-[#9B9A97]"
+        }`}
+      >
+        {open ? t("challenges.openBadge") : t("challenges.closedBadge")}
       </span>
-      <span>Hạn nộp <time dateTime={deadline}>{deadlineFormat.format(Date.parse(deadline))}</time></span>
+      <span className="font-mono text-[11px]">
+        {t("challenges.deadlineLabel")} <time dateTime={deadline}>{formatted}</time>
+      </span>
     </p>
   );
 }
@@ -51,6 +62,7 @@ function useClock() {
 }
 
 export function Challenges() {
+  const { t } = useTranslation();
   const { isAdmin, isBanned } = useAccountStatus();
   const now = useClock();
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -72,20 +84,34 @@ export function Challenges() {
 
   return (
     <div className="space-y-6">
-      <header className="rounded-3xl border border-accent-100 bg-accent-50 p-6 sm:p-8 dark:border-zinc-800 dark:bg-zinc-950">
-        <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl dark:text-zinc-50">Thử thách cộng đồng</h1>
-        <p className="mt-2 text-sm leading-6 text-zinc-700 dark:text-zinc-300">Chọn một đề, xây dự án và chia sẻ kết quả với cộng đồng DevNest.</p>
+      <header className="editorial-card p-6 sm:p-8">
+        <span className="inline-flex rounded-full bg-[#EDF3EC] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#346538] dark:bg-[#1E2B1F] dark:text-[#A3CFA7]">
+          {t("challenges.badge")}
+        </span>
+        <h1 className="font-editorial mt-2.5 text-3xl font-medium text-[#111111] sm:text-4xl dark:text-[#F5F4F0]">
+          {t("challenges.title")}
+        </h1>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#787774] dark:text-[#9B9A97]">
+          {t("challenges.subtitle")}
+        </p>
       </header>
       {isAdmin && !isBanned && <PublishChallenge onPublished={() => setRetry((value) => value + 1)} />}
-      {error && <div role="alert"><ErrorState message="Không tải được thử thách." /><button className="mt-2 underline dark:text-zinc-100" onClick={() => setRetry((value) => value + 1)}>Thử lại</button></div>}
-      {!rows && !error && <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">Đang tải thử thách…</p>}
-      {rows?.length === 0 && !error && <EmptyState title="Chưa có thử thách nào" />}
+      {error && (
+        <div role="alert" className="space-y-2">
+          <ErrorState message={t("challenges.loadError")} />
+          <button type="button" className="btn-secondary px-3.5 py-1.5 text-xs" onClick={() => setRetry((value) => value + 1)}>
+            {t("actions.retry")}
+          </button>
+        </div>
+      )}
+      {!rows && !error && <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">{t("challenges.loading")}</p>}
+      {rows?.length === 0 && !error && <EmptyState title={t("challenges.emptyTitle")} />}
       {rows && [true, false].map((open) => {
         const group = rows.slice(0, limit).filter((row) => (Date.parse(row.deadline) > now) === open);
         if (!group.length) return null;
         return (
           <section key={String(open)} className="space-y-3">
-            <h2 className="text-xl font-semibold text-zinc-950 dark:text-zinc-50">{open ? "Đang mở" : "Đã kết thúc"}</h2>
+            <h2 className="text-xl font-semibold text-zinc-950 dark:text-zinc-50">{open ? t("challenges.sectionOpen") : t("challenges.sectionClosed")}</h2>
             <ul className="grid gap-3 sm:grid-cols-2">
               {group.map((row) => (
                 <li key={row.id} className={`${panel} min-w-0 space-y-2 wrap-anywhere`}>
@@ -98,7 +124,7 @@ export function Challenges() {
           </section>
         );
       })}
-      {rows && rows.length > limit && <button className={button} onClick={() => setLimit((value) => value + PAGE_SIZE)}>Xem thêm</button>}
+      {rows && rows.length > limit && <button className={button} onClick={() => setLimit((value) => value + PAGE_SIZE)}>{t("actions.loadMore")}</button>}
     </div>
   );
 }
@@ -179,7 +205,14 @@ function ChallengePage({ id }: { id: string }) {
   }, [id, validId, limit, retry]);
 
   if (!validId || challenge === null) return <EmptyState title="Không tìm thấy thử thách" />;
-  if (error) return <div role="alert"><ErrorState message="Không tải được thử thách hoặc bài dự thi." /><button className="mt-2 underline dark:text-zinc-100" onClick={() => setRetry((value) => value + 1)}>Thử lại</button></div>;
+  if (error) return (
+    <div role="alert" className="space-y-2">
+      <ErrorState message="Không tải được thử thách hoặc bài dự thi." />
+      <button type="button" className="btn-secondary px-3.5 py-1.5 text-xs" onClick={() => setRetry((value) => value + 1)}>
+        Thử lại
+      </button>
+    </div>
+  );
   if (!challenge || !entries) return <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">Đang tải thử thách…</p>;
   const open = Date.parse(challenge.deadline) > now;
 

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Navbar } from "./components/Navbar";
 import { TagOnboardingModal } from "./components/TagOnboardingModal";
 import { Home } from "./pages/Home";
@@ -26,60 +27,90 @@ const QuestionDetail = lazy(() => import("./pages/QuestionDetail").then(({ Quest
 const RepoDetail = lazy(() => import("./pages/RepoDetail").then(({ RepoDetail }) => ({ default: RepoDetail })));
 const Pulse = lazy(() => import("./pages/Pulse").then(({ Pulse }) => ({ default: Pulse })));
 
-export function App() {
-  const { isBanned, bannedReason } = useAccountStatus();
+function PageFallback() {
+  const { t } = useTranslation();
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 dark:bg-black">
+    <div role="status" className="space-y-4 py-6">
+      <div className="skeleton-shimmer h-7 w-52 rounded-md bg-[#EAEAEA] dark:bg-[#232321]" />
+      <div className="skeleton-shimmer h-28 w-full rounded-[10px] bg-[#EAEAEA]/70 dark:bg-[#1D1D1B]" />
+      <span className="sr-only">{t("app.loadingPage")}</span>
+    </div>
+  );
+}
+
+export function App() {
+  const { t } = useTranslation();
+  const { isBanned, bannedReason } = useAccountStatus();
+  const location = useLocation();
+
+  return (
+    <div className="relative flex min-h-screen flex-col bg-[#F7F6F3] text-[#2F3437] dark:bg-[#111110] dark:text-[#E3E2DE]">
+      <div aria-hidden="true" className="ambient-spot" />
+
       <Navbar />
       <TagOnboardingModal />
+
       {isBanned && (
-        <div role="alert" className="bg-red-50 px-6 py-3 text-center text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">
-          Tài khoản của bạn đã bị khóa nên không thể đăng bài, bình luận hay báo cáo.
-          {bannedReason && <> Lý do: {bannedReason}</>}
+        <div
+          role="alert"
+          className="relative z-10 border-b border-[#F3D2D5] bg-[#FDEBEC] px-6 py-3 text-center text-sm text-[#9F2F2D] dark:border-[#4A2224] dark:bg-[#2B1516] dark:text-[#F5B5B7]"
+        >
+          {t("app.bannedNotice")}
+          {bannedReason && <> {t("app.bannedReason", { reason: bannedReason })}</>}
         </div>
       )}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-8">
-        <Suspense fallback={<p role="status" className="text-sm text-zinc-500">Đang tải trang...</p>}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/blog/new" element={<NewPost />} />
-            <Route path="/blog/:id" element={<PostDetail />} />
-            <Route path="/projects/new" element={<NewProject />} />
-            <Route path="/collaborations" element={<Collaborations />} />
-            <Route path="/challenges" element={<Challenges />} />
-            <Route path="/challenges/:id" element={<ChallengeDetail />} />
-            <Route path="/pulse" element={<Pulse />} />
-            <Route path="/projects/:id" element={<ProjectDetail />} />
-            <Route path="/questions" element={<QuestionList />} />
-            <Route path="/questions/new" element={<NewQuestion />} />
-            <Route path="/questions/:id" element={<QuestionDetail />} />
-            <Route path="/share-repo" element={<ShareRepo />} />
-            <Route path="/repos" element={<RepoList />} />
-            <Route path="/repos/:id" element={<RepoDetail />} />
-            <Route path="/post/:id/edit" element={<EditContent />} />
-            <Route path="/project/:id/edit" element={<EditContent />} />
-            <Route path="/question/:id/edit" element={<EditContent />} />
-            <Route path="/repo/:id/edit" element={<EditContent />} />
-            <Route path="/u/:username" element={<Profile />} />
-            <Route path="/settings/profile" element={<EditProfile />} />
-            <Route path="/search" element={<Search />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+
+      <main className="relative z-10 mx-auto w-full max-w-5xl flex-1 px-5 py-8 sm:px-6 sm:py-12">
+        <Suspense fallback={<PageFallback />}>
+          <div key={location.pathname} className="animate-page-enter">
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/blog/new" element={<NewPost />} />
+              <Route path="/blog/:id" element={<PostDetail />} />
+              <Route path="/projects/new" element={<NewProject />} />
+              <Route path="/collaborations" element={<Collaborations />} />
+              <Route path="/challenges" element={<Challenges />} />
+              <Route path="/challenges/:id" element={<ChallengeDetail />} />
+              <Route path="/pulse" element={<Pulse />} />
+              <Route path="/projects/:id" element={<ProjectDetail />} />
+              <Route path="/questions" element={<QuestionList />} />
+              <Route path="/questions/new" element={<NewQuestion />} />
+              <Route path="/questions/:id" element={<QuestionDetail />} />
+              <Route path="/share-repo" element={<ShareRepo />} />
+              <Route path="/repos" element={<RepoList />} />
+              <Route path="/repos/:id" element={<RepoDetail />} />
+              <Route path="/post/:id/edit" element={<EditContent />} />
+              <Route path="/project/:id/edit" element={<EditContent />} />
+              <Route path="/question/:id/edit" element={<EditContent />} />
+              <Route path="/repo/:id/edit" element={<EditContent />} />
+              <Route path="/u/:username" element={<Profile />} />
+              <Route path="/settings/profile" element={<EditProfile />} />
+              <Route path="/search" element={<Search />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </div>
         </Suspense>
       </main>
-      <footer className="border-t border-zinc-200 bg-white/60 px-6 py-6 text-xs text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-400">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-zinc-800 dark:text-zinc-200">DevNest</span>
-            <span>· Cộng đồng chia sẻ kiến thức, dự án và mã nguồn mở cho lập trình viên.</span>
+
+      <footer className="relative z-10 border-t border-[#EAEAEA] bg-[#FFFFFF]/80 px-5 py-8 text-xs text-[#787774] dark:border-[#2A2A28] dark:bg-[#161615]/80 dark:text-[#9B9A97] sm:px-6">
+        <div className="mx-auto flex max-w-5xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="font-editorial text-sm font-medium text-[#111111] dark:text-[#F5F4F0]">DevNest</span>
+            <span className="text-[#D6D5D0] dark:text-[#3A3A36]">/</span>
+            <span>{t("app.footerTagline")}</span>
           </div>
-          <div className="flex items-center gap-4">
-            <Link to="/" className="hover:text-zinc-800 dark:hover:text-zinc-200">Feed</Link>
-            <Link to="/questions" className="hover:text-zinc-800 dark:hover:text-zinc-200">Q&amp;A</Link>
-            <Link to="/repos" className="hover:text-zinc-800 dark:hover:text-zinc-200">Repos</Link>
-            <Link to="/search" className="hover:text-zinc-800 dark:hover:text-zinc-200">Tìm kiếm</Link>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link to="/" className="transition-colors hover:text-[#111111] dark:hover:text-[#F5F4F0]">{t("nav.feed")}</Link>
+            <Link to="/questions" className="transition-colors hover:text-[#111111] dark:hover:text-[#F5F4F0]">{t("nav.qa")}</Link>
+            <Link to="/repos" className="transition-colors hover:text-[#111111] dark:hover:text-[#F5F4F0]">{t("nav.repos")}</Link>
+            <Link to="/collaborations" className="transition-colors hover:text-[#111111] dark:hover:text-[#F5F4F0]">{t("nav.collaborations")}</Link>
+            <Link to="/search" className="transition-colors hover:text-[#111111] dark:hover:text-[#F5F4F0]">{t("search.eyebrow")}</Link>
+            <span className="hidden items-center gap-1 text-[11px] sm:inline-flex">
+              <kbd>/</kbd>
+              <span>{t("app.quickSearchHint")}</span>
+            </span>
           </div>
         </div>
       </footer>

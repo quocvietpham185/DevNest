@@ -1,19 +1,22 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { EmptyState, ErrorState } from "../components/EmptyState";
 import { useSession } from "../hooks/useSession";
 import { fetchFeed, type FeedItem } from "../lib/content";
 import { ProjectTasks } from "../components/ProjectTasks";
+import { Reveal } from "../components/Reveal";
+import { IconArrowUpRight } from "../components/Icons";
 
 const PAGE_SIZE = 20;
 const NEW_PROJECT_URL = "/projects/new?recruiting=1";
-const buttonClass = "inline-flex min-h-10 items-center justify-center rounded-full bg-accent-600 px-4 text-sm font-medium text-white hover:bg-accent-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500";
 
 function tagUrl(tag: string) {
   return `/collaborations?${new URLSearchParams({ tag })}`;
 }
 
 export function Collaborations() {
+  const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const tag = params.get("tag")?.trim().replace(/^#/, "").toLowerCase() || "";
   const tasksView = params.get("view") === "tasks";
@@ -28,40 +31,68 @@ export function Collaborations() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-5 rounded-3xl border border-accent-100 bg-accent-50 p-6 sm:p-8 dark:border-zinc-800 dark:bg-zinc-950">
+      <header className="editorial-card flex flex-wrap items-end justify-between gap-5 p-6 sm:p-8">
         <div className="max-w-xl">
-          <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl dark:text-zinc-50">Tìm cộng tác</h1>
-          <p className="mt-3 text-sm leading-6 text-zinc-700 sm:text-base dark:text-zinc-300">
-            Tìm dự án đang cần người hỗ trợ và trao đổi trực tiếp với tác giả qua bình luận.
+          <span className="inline-flex rounded-full bg-[#E1F3FE] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#1F6C9F] dark:bg-[#162733] dark:text-[#8EC8EE]">
+            {t("collaborations.badge")}
+          </span>
+          <h1 className="font-editorial mt-2.5 text-3xl font-medium text-[#111111] sm:text-4xl dark:text-[#F5F4F0]">
+            {t("collaborations.title")}
+          </h1>
+          <p className="mt-2.5 text-sm leading-relaxed text-[#787774] sm:text-[15px] dark:text-[#9B9A97]">
+            {t("collaborations.subtitle")}
           </p>
         </div>
         {!loading && (
-          <Link to={session ? NEW_PROJECT_URL : "/login"} className={buttonClass}>
-            {session ? "Đăng dự án tìm người" : "Đăng nhập để đăng dự án"}
+          <Link to={session ? NEW_PROJECT_URL : "/login"} className="btn-primary px-4 py-2 text-xs">
+            {session ? t("collaborations.postProject") : t("collaborations.signInToPost")}
           </Link>
         )}
       </header>
 
-      <nav aria-label="Tìm cộng tác" className="flex flex-wrap gap-2 text-sm font-medium">
-        <Link to={tag ? tagUrl(tag) : "/collaborations"} aria-current={tasksView ? undefined : "page"} className={tasksView ? "px-4 py-2 underline dark:text-zinc-200" : buttonClass}>Dự án tuyển cộng tác</Link>
-        <Link to={`/collaborations?${new URLSearchParams({ view: "tasks", ...(tag ? { tag } : {}) })}`} aria-current={tasksView ? "page" : undefined} className={tasksView ? buttonClass : "px-4 py-2 underline dark:text-zinc-200"}>Việc nhỏ</Link>
+      <nav aria-label={t("collaborations.navAria")} className="flex flex-wrap gap-2 text-xs font-medium">
+        <Link
+          to={tag ? tagUrl(tag) : "/collaborations"}
+          aria-current={tasksView ? undefined : "page"}
+          className={tasksView ? "btn-secondary px-3.5 py-2" : "btn-primary px-3.5 py-2"}
+        >
+          {t("collaborations.tabProjects")}
+        </Link>
+        <Link
+          to={`/collaborations?${new URLSearchParams({ view: "tasks", ...(tag ? { tag } : {}) })}`}
+          aria-current={tasksView ? "page" : undefined}
+          className={tasksView ? "btn-primary px-3.5 py-2" : "btn-secondary px-3.5 py-2"}
+        >
+          {t("collaborations.tabTasks")}
+        </Link>
       </nav>
 
-      {tasksView ? <ProjectTasks /> : (
+      {tasksView ? (
+        <ProjectTasks />
+      ) : (
         <>
-          <form key={`filter:${tag}`} onSubmit={filterByTag} className="flex flex-wrap items-end gap-2">
-            <label className="flex min-w-0 grow basis-44 flex-col gap-1.5 text-sm font-medium text-zinc-800 sm:max-w-xs dark:text-zinc-200">
-              Công nghệ
+          <form key={`filter:${tag}`} onSubmit={filterByTag} className="flex flex-wrap items-end gap-2.5">
+            <label className="flex min-w-0 grow basis-44 flex-col gap-1.5 text-xs font-medium text-[#2F3437] sm:max-w-xs dark:text-[#D5D4D0]">
+              {t("collaborations.techLabel")}
               <input
                 name="tag"
                 type="search"
                 defaultValue={tag}
-                placeholder="Ví dụ: react"
-                className="min-h-10 w-full rounded-xl border border-zinc-300 bg-white px-3 focus-visible:outline-2 focus-visible:outline-accent-500 dark:border-zinc-700 dark:bg-zinc-950"
+                placeholder={t("collaborations.techPlaceholder")}
+                className="min-h-9 w-full rounded-[6px] border border-[#EAEAEA] bg-white px-3 text-sm text-[#111111] outline-none transition-colors focus:border-[#111111] dark:border-[#2A2A28] dark:bg-[#191918] dark:text-[#F5F4F0] dark:focus:border-[#9B9A97]"
               />
             </label>
-            <button type="submit" className={buttonClass}>Lọc</button>
-            {tag && <Link to="/collaborations" className="inline-flex min-h-10 items-center px-2 text-sm underline dark:text-zinc-200">Bỏ lọc</Link>}
+            <button type="submit" className="btn-primary min-h-9 px-4 text-xs">
+              {t("collaborations.filterButton")}
+            </button>
+            {tag && (
+              <Link
+                to="/collaborations"
+                className="inline-flex min-h-9 items-center px-2 text-xs text-[#787774] underline underline-offset-4 hover:text-[#111111] dark:text-[#9B9A97] dark:hover:text-[#F5F4F0]"
+              >
+                {t("actions.removeFilter")}
+              </Link>
+            )}
           </form>
 
           <RecruitingProjects key={`projects:${tag}`} tag={tag} />
@@ -72,6 +103,7 @@ export function Collaborations() {
 }
 
 function RecruitingProjects({ tag }: { tag: string }) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<FeedItem[]>([]);
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(true);
@@ -90,9 +122,15 @@ function RecruitingProjects({ tag }: { tag: string }) {
         });
         setHasMore(page.length === PAGE_SIZE);
       })
-      .catch(() => { if (current) setError(true); })
-      .finally(() => { if (current) setLoading(false); });
-    return () => { current = false; };
+      .catch(() => {
+        if (current) setError(true);
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+    };
   }, [tag, offset, request]);
 
   function loadNextPage() {
@@ -106,43 +144,73 @@ function RecruitingProjects({ tag }: { tag: string }) {
     <>
       {items.length > 0 && (
         <ul className="grid gap-4 sm:grid-cols-2">
-          {items.map((item) => (
-            <li key={item.id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-5 wrap-anywhere dark:border-zinc-800 dark:bg-zinc-950">
-              <h2 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-                <Link to={`/projects/${item.id}`} className="underline-offset-4 hover:underline focus-visible:underline">{item.title}</Link>
+          {items.map((item, idx) => (
+            <Reveal
+              as="li"
+              key={item.id}
+              index={idx}
+              className="editorial-card editorial-card-interactive group flex min-w-0 flex-col gap-3 p-6 wrap-anywhere"
+            >
+              <h2 className="text-[17px] font-semibold text-[#111111] dark:text-[#F5F4F0]">
+                <Link
+                  to={`/projects/${item.id}`}
+                  className="flex items-start justify-between gap-2 transition-colors group-hover:text-[#346538] dark:group-hover:text-[#A3CFA7]"
+                >
+                  <span>{item.title}</span>
+                  <IconArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-[#9B9A97] opacity-0 transition-all duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+                </Link>
               </h2>
               {item.author && (
-                <Link to={`/u/${encodeURIComponent(item.author.username)}`} className="self-start text-sm text-zinc-600 hover:underline dark:text-zinc-400">
+                <Link
+                  to={`/u/${encodeURIComponent(item.author.username)}`}
+                  className="self-start text-xs font-medium text-[#787774] hover:text-[#111111] hover:underline dark:text-[#9B9A97] dark:hover:text-[#F5F4F0]"
+                >
                   @{item.author.username}
                 </Link>
               )}
-              {item.excerpt && <p className="line-clamp-3 text-sm leading-6 text-zinc-700 dark:text-zinc-300">{item.excerpt}</p>}
+              {item.excerpt && (
+                <p className="line-clamp-3 text-sm leading-relaxed text-[#787774] dark:text-[#9B9A97]">{item.excerpt}</p>
+              )}
               {item.tags.length > 0 && (
-                <ul aria-label="Công nghệ của dự án" className="mt-auto flex flex-wrap gap-2 pt-1">
+                <ul
+                  aria-label={t("collaborations.projectTechAria")}
+                  className="mt-auto flex flex-wrap gap-1.5 border-t border-[#EAEAEA] pt-3.5 dark:border-[#2A2A28]"
+                >
                   {item.tags.map((technology) => (
                     <li key={technology}>
-                      <Link to={tagUrl(technology)} className="inline-block rounded-full bg-accent-50 px-2.5 py-1 text-xs font-medium text-accent-700 hover:underline dark:bg-accent-700/20 dark:text-accent-400">
+                      <Link
+                        to={tagUrl(technology)}
+                        className="inline-block rounded-full bg-[#EDF3EC] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#346538] transition-colors hover:bg-[#DCE7DA] dark:bg-[#1E2B1F] dark:text-[#A3CFA7]"
+                      >
                         #{technology}
                       </Link>
                     </li>
                   ))}
                 </ul>
               )}
-            </li>
+            </Reveal>
           ))}
         </ul>
       )}
-      {loading && <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">Đang tải dự án...</p>}
-      {error && <div role="alert"><ErrorState message="Không tải được danh sách dự án. Vui lòng thử lại." /></div>}
+      {loading && (
+        <p role="status" className="text-xs text-[#787774] dark:text-[#9B9A97]">
+          {t("collaborations.loading")}
+        </p>
+      )}
+      {error && (
+        <div role="alert">
+          <ErrorState message={t("collaborations.loadError")} />
+        </div>
+      )}
       {!loading && !error && items.length === 0 && (
         <EmptyState
-          title={tag ? `Chưa có dự án tuyển cộng tác viên với #${tag}` : "Chưa có dự án tuyển cộng tác viên"}
-          hint={tag ? "Thử một công nghệ khác hoặc bỏ lọc để xem tất cả." : "Đăng dự án của bạn để tìm người cùng tham gia."}
+          title={tag ? t("collaborations.emptyWithTag", { tag }) : t("collaborations.emptyDefault")}
+          hint={tag ? t("collaborations.emptyHintWithTag") : t("collaborations.emptyHintDefault")}
         />
       )}
       {!loading && (error || (hasMore && items.length > 0)) && (
-        <button type="button" onClick={loadNextPage} className={`${buttonClass} self-center`}>
-          {error ? "Thử lại" : "Tải thêm dự án"}
+        <button type="button" onClick={loadNextPage} className="btn-secondary self-center px-5 py-2 text-xs">
+          {error ? t("actions.tryAgain") : t("collaborations.loadMore")}
         </button>
       )}
     </>
