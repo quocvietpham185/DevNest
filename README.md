@@ -31,23 +31,23 @@ Developers often share write-ups, questions, projects, and useful repositories i
 
 ## App screenshots
 
-These screenshots show the redesigned minimalist editorial UI of DevNest running locally (`EN` default with `EN | VI` switching and Light/Dark themes). Click an image to view it at full size.
+These screenshots show the redesigned minimalist editorial UI of DevNest running locally (`EN` default with instant `EN | VI` switching and Light/Dark themes). Click an image to view it at full size.
 
-### Community feed (Light mode)
+### Community feed (Light mode · English default)
 
 [![DevNest editorial bento home feed with community overview metrics, content filters, and quick actions](./docs/readme/screenshots/feed.png)](./docs/readme/screenshots/feed.png)
 
-| Dark mode | GitHub repository catalog |
+| Dark mode | Vietnamese (`EN \| VI`) localization |
 | --- | --- |
-| [![DevNest home feed in warm monochrome dark mode](./docs/readme/screenshots/feed-dark.png)](./docs/readme/screenshots/feed-dark.png) | [![Featured GitHub repository catalog with domain filters, language and star filters](./docs/readme/screenshots/repos.png)](./docs/readme/screenshots/repos.png) |
+| [![DevNest home feed in warm monochrome dark mode](./docs/readme/screenshots/feed-dark.png)](./docs/readme/screenshots/feed-dark.png) | [![DevNest home feed switched to Vietnamese language](./docs/readme/screenshots/feed-vi.png)](./docs/readme/screenshots/feed-vi.png) |
 
-| GitHub repository detail &amp; README | Developer Q&amp;A |
+| GitHub repository catalog | Repository detail, AI summary &amp; README |
 | --- | --- |
-| [![Repository detail view with metadata and rendered GitHub README](./docs/readme/screenshots/repo-readme.png)](./docs/readme/screenshots/repo-readme.png) | [![Developer Q&amp;A and discussions view with needs-help tab and sorting](./docs/readme/screenshots/qa.png)](./docs/readme/screenshots/qa.png) |
+| [![Featured GitHub repository catalog with weekly trending link, domain filters, language and star filters](./docs/readme/screenshots/repos.png)](./docs/readme/screenshots/repos.png) | [![Repository detail view with GitHub metadata sync, AI summary, and rendered README](./docs/readme/screenshots/repo-readme.png)](./docs/readme/screenshots/repo-readme.png) |
 
-| Find collaborators |
-| --- |
-| [![Collaborations view for recruiting projects and micro-tasks](./docs/readme/screenshots/collaborations.png)](./docs/readme/screenshots/collaborations.png) |
+| Developer Q&amp;A | Find collaborators &amp; micro-tasks |
+| --- | --- |
+| [![Developer Q&amp;A and discussions view with needs-help tab and sorting](./docs/readme/screenshots/qa.png)](./docs/readme/screenshots/qa.png) | [![Collaborations view for recruiting projects and micro-tasks](./docs/readme/screenshots/collaborations.png)](./docs/readme/screenshots/collaborations.png) |
 
 ## Features
 

@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { fetchContentById, type FeedItem } from "../lib/content";
-import { fetchRepoReadme, refreshRepoMetadata, summarizeWithAi, type AiSummaryResult, type FullReadme } from "../lib/api";
+import {
+  fetchRepoReadme,
+  refreshRepoMetadata,
+  summarizeWithAi,
+  type AiSummaryResult,
+  type FullReadme,
+} from "../lib/api";
 import { LikeButton } from "../components/LikeButton";
 import { BookmarkButton } from "../components/BookmarkButton";
 import { ReportButton } from "../components/ReportButton";
@@ -9,6 +16,15 @@ import { CommentSection } from "../components/CommentSection";
 import { ErrorState } from "../components/EmptyState";
 import { ContentOwnerActions } from "../components/ContentOwnerActions";
 import { RepositoryReadme } from "../components/RepositoryReadme";
+import { TagPill } from "../components/TagPill";
+import {
+  IconArrowUpRight,
+  IconBook,
+  IconCode,
+  IconRefresh,
+  IconSpark,
+  IconStar,
+} from "../components/Icons";
 import { setPageMetadata } from "../lib/seo";
 
 export function RepoDetail() {
@@ -17,6 +33,8 @@ export function RepoDetail() {
 }
 
 function RepositoryPage({ id }: { id?: string }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "vi" ? "vi-VN" : "en-US";
   const [item, setItem] = useState<FeedItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [readme, setReadme] = useState<FullReadme | null>(null);
@@ -32,10 +50,16 @@ function RepositoryPage({ id }: { id?: string }) {
     if (!id) return;
     let active = true;
     fetchContentById(id)
-      .then((data) => { if (active) setItem(data); })
-      .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Không tìm thấy repo"); });
-    return () => { active = false; };
-  }, [id]);
+      .then((data) => {
+        if (active) setItem(data);
+      })
+      .catch((err) => {
+        if (active) setError(err instanceof Error ? err.message : t("repoDetail.notFound"));
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, t]);
 
   useEffect(() => {
     if (item) setPageMetadata(`${item.repoOwner}/${item.repoName}`, item.excerpt ?? undefined);
@@ -49,7 +73,7 @@ function RepositoryPage({ id }: { id?: string }) {
       const data = await fetchRepoReadme(item.githubUrl);
       setReadme(data);
     } catch (err) {
-      setReadmeError(err instanceof Error ? err.message : "Không thể tải README từ GitHub");
+      setReadmeError(err instanceof Error ? err.message : t("repoDetail.readmeLoadError"));
     } finally {
       setReadmeLoading(false);
     }
@@ -72,106 +96,143 @@ function RepositoryPage({ id }: { id?: string }) {
               }
             : null
         );
-        setRefreshMsg("Đã đồng bộ thông tin mới nhất từ GitHub!");
+        setRefreshMsg(t("repoDetail.syncSuccess"));
       }
     } catch (err) {
-      setRefreshMsg(err instanceof Error ? err.message : "Lỗi khi đồng bộ dữ liệu GitHub");
+      setRefreshMsg(err instanceof Error ? err.message : t("repoDetail.syncError"));
     } finally {
       setRefreshing(false);
     }
   }
 
   if (error) return <ErrorState message={error} />;
-  if (!item) return <p className="text-sm text-zinc-500 dark:text-zinc-400">Đang tải...</p>;
+  if (!item) {
+    return (
+      <div className="editorial-card p-6">
+        <div className="skeleton-shimmer h-6 w-1/3 rounded-[4px] bg-[#EAEAEA] dark:bg-[#232321]" />
+        <div className="skeleton-shimmer mt-3 h-4 w-2/3 rounded-[4px] bg-[#F2F1EE] dark:bg-[#1E1E1C]" />
+      </div>
+    );
+  }
 
   return (
     <article className="flex flex-col gap-6">
-      <header>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-2xl font-semibold text-zinc-950 dark:text-zinc-50">
-            {item.repoOwner}/{item.repoName}
-          </h1>
+      <header className="editorial-card p-6 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-[#FDEBEC] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9F2F2D] dark:bg-[#2E191A] dark:text-[#F0A4A6]">
+                {t("content.kinds.repo")}
+              </span>
+              {item.language && (
+                <span className="rounded-full bg-[#F7F6F3] px-2.5 py-0.5 font-mono text-[11px] text-[#787774] dark:bg-[#232321] dark:text-[#9B9A97]">
+                  {item.language}
+                </span>
+              )}
+              {typeof item.stars === "number" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FBF3DB] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#956400] dark:bg-[#2B2413] dark:text-[#E5C267]">
+                  <IconStar filled className="h-3 w-3" />
+                  {t("repoDetail.starsCount", { count: item.stars.toLocaleString(locale) } as Record<string, unknown>)}
+                </span>
+              )}
+            </div>
+
+            <h1 className="font-editorial mt-3 break-all text-2xl font-medium text-[#111111] dark:text-[#F5F4F0] sm:text-3xl">
+              {item.repoOwner}/{item.repoName}
+            </h1>
+
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#787774] dark:text-[#9B9A97]">
+              {item.author && (
+                <span>
+                  {t("repoDetail.sharedBy")}{" "}
+                  <Link
+                    to={`/u/${encodeURIComponent(item.author.username)}`}
+                    className="font-medium text-[#111111] hover:underline dark:text-[#F5F4F0]"
+                  >
+                    @{item.author.username}
+                  </Link>
+                </span>
+              )}
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={handleRefreshMetadata}
             disabled={refreshing}
-            className="flex items-center gap-1.5 rounded-full border border-zinc-200 px-3 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            className="btn-secondary px-3 py-1.5 text-xs disabled:opacity-50"
           >
-            <span>🔄</span>
-            {refreshing ? "Đang đồng bộ..." : "Làm mới từ GitHub"}
+            <IconRefresh className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            <span>{refreshing ? t("repoDetail.syncing") : t("repoDetail.refreshGithub")}</span>
           </button>
         </div>
 
         {refreshMsg && (
-          <p className="mt-1 text-xs text-accent-600 dark:text-accent-400">{refreshMsg}</p>
+          <p className="mt-3 text-xs font-medium text-[#346538] dark:text-[#A3CFA7]">{refreshMsg}</p>
         )}
 
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-          {item.author && (
-            <span>
-              Chia sẻ bởi{" "}
-              <Link
-                to={`/u/${encodeURIComponent(item.author.username)}`}
-                className="hover:text-zinc-800 hover:underline dark:hover:text-zinc-200"
-              >
-                @{item.author.username}
-              </Link>
-            </span>
+        {item.excerpt && (
+          <p className="mt-4 text-[15px] leading-relaxed text-[#2F3437] dark:text-[#D5D4D0]">{item.excerpt}</p>
+        )}
+
+        {item.tags.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {item.tags.map((tag) => (
+              <TagPill key={tag} tag={tag} />
+            ))}
+          </div>
+        )}
+
+        {item.bodyMarkdown && (
+          <div className="mt-5 rounded-[8px] border border-[#EAEAEA] bg-[#F7F6F3] p-4 text-sm text-[#2F3437] dark:border-[#2A2A28] dark:bg-[#141413] dark:text-[#D5D4D0]">
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#346538] dark:text-[#A3CFA7]">
+              {t("repoDetail.whyNotable")}
+            </p>
+            <p className="leading-relaxed">{item.bodyMarkdown}</p>
+          </div>
+        )}
+
+        <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          {item.githubUrl && (
+            <a
+              href={item.githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-primary px-4 py-2 text-xs"
+            >
+              <span>{t("repoDetail.viewOnGithub")}</span>
+              <IconArrowUpRight className="h-3.5 w-3.5" />
+            </a>
           )}
-          {item.language && (
-            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800">{item.language}</span>
+
+          {!readme && (
+            <button
+              type="button"
+              onClick={loadReadme}
+              disabled={readmeLoading}
+              className="btn-secondary px-4 py-2 text-xs disabled:opacity-50"
+            >
+              <IconBook className="h-3.5 w-3.5" />
+              <span>{readmeLoading ? t("repoDetail.loadingReadme") : t("repoDetail.readReadme")}</span>
+            </button>
           )}
-          {typeof item.stars === "number" && <span>★ {item.stars} sao</span>}
         </div>
-        <div className="mt-3">
+
+        <div className="mt-4">
           <ContentOwnerActions item={item} editPath={`/repo/${item.id}/edit`} afterDelete="/repos" />
         </div>
       </header>
 
-      {item.excerpt && <p className="text-[15px] text-zinc-600 dark:text-zinc-400">{item.excerpt}</p>}
-
-      {item.bodyMarkdown && (
-        <div className="rounded-2xl border border-accent-100 bg-accent-50 p-4 text-[15px] text-zinc-700 dark:border-accent-700/30 dark:bg-accent-700/10 dark:text-zinc-200">
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-accent-600 dark:text-accent-400">
-            Vì sao repo này đáng chú ý
-          </p>
-          {item.bodyMarkdown}
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-3">
-        {item.githubUrl && (
-          <a
-            href={item.githubUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-full bg-accent-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-600"
-          >
-            Xem trên GitHub ↗
-          </a>
-        )}
-
-        {!readme && (
-          <button
-            type="button"
-            onClick={loadReadme}
-            disabled={readmeLoading}
-            className="rounded-full border border-zinc-300 px-4 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900"
-          >
-            {readmeLoading ? "Đang tải README..." : "📖 Đọc README trong app"}
-          </button>
-        )}
-      </div>
-
       {readmeError && <ErrorState message={readmeError} />}
 
       {readme && (
-        <section className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3 dark:border-zinc-800">
-            <span className="font-mono text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-              📄 {readme.name}
+        <section className="editorial-card p-6 sm:p-8">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#EAEAEA] pb-3.5 dark:border-[#2A2A28]">
+            <span className="inline-flex items-center gap-2 font-mono text-xs font-semibold text-[#111111] dark:text-[#F5F4F0]">
+              <IconCode className="h-3.5 w-3.5 text-[#787774]" />
+              <span>{readme.name}</span>
             </span>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 disabled={aiLoading}
@@ -182,29 +243,35 @@ function RepositoryPage({ id }: { id?: string }) {
                     const res = await summarizeWithAi(readme.content, item.title);
                     setAiSummary(res);
                   } catch (err) {
-                    setAiError(err instanceof Error ? err.message : "Không thể tóm tắt README.");
+                    setAiError(err instanceof Error ? err.message : t("repoDetail.summarizeError"));
                   } finally {
                     setAiLoading(false);
                   }
                 }}
-                className="rounded-full bg-accent-500 px-3 py-1 text-xs font-medium text-white hover:bg-accent-600 disabled:opacity-50"
+                className="btn-primary px-3 py-1.5 text-xs disabled:opacity-50"
               >
-                {aiLoading ? "Đang tóm tắt..." : "✨ Tóm tắt bằng AI"}
+                <IconSpark className="h-3.5 w-3.5" />
+                <span>{aiLoading ? t("repoDetail.summarizing") : t("repoDetail.summarizeAi")}</span>
               </button>
-              <span className="text-xs text-zinc-400">
-                {(readme.size / 1024).toFixed(1)} KB (Phase 2 Auto-fetch)
+              <span className="font-mono text-[11px] text-[#787774] dark:text-[#9B9A97]">
+                {t("repoDetail.autoFetchLabel", { size: (readme.size / 1024).toFixed(1) })}
               </span>
             </div>
           </div>
+
           {aiError && <ErrorState message={aiError} />}
+
           {aiSummary && (
-            <div className="mb-5 rounded-xl border border-accent-200 bg-accent-50/70 p-4 text-sm dark:border-accent-800/50 dark:bg-accent-950/30">
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-300">
-                {aiSummary.source === "gemini" ? "Tóm tắt bởi Gemini" : "Tóm tắt bằng trích đoạn README"}
+            <div className="mb-6 rounded-[8px] border border-[#EAEAEA] bg-[#EDF3EC]/50 p-4 text-sm dark:border-[#2A2A28] dark:bg-[#1E2B1F]/40">
+              <p className="mb-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#346538] dark:text-[#A3CFA7]">
+                <IconSpark className="h-3 w-3" />
+                <span>
+                  {aiSummary.source === "gemini" ? t("repoDetail.summaryGemini") : t("repoDetail.summaryFallback")}
+                </span>
               </p>
-              <p className="text-zinc-800 dark:text-zinc-200">{aiSummary.summary}</p>
+              <p className="leading-relaxed text-[#111111] dark:text-[#F5F4F0]">{aiSummary.summary}</p>
               {aiSummary.highlights.length > 0 && (
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-zinc-600 dark:text-zinc-300">
+                <ul className="mt-2.5 list-disc space-y-1 pl-5 text-xs text-[#2F3437] dark:text-[#D5D4D0]">
                   {aiSummary.highlights.map((h, i) => (
                     <li key={i}>{h}</li>
                   ))}
@@ -212,21 +279,25 @@ function RepositoryPage({ id }: { id?: string }) {
               )}
             </div>
           )}
+
           <RepositoryReadme readme={readme} />
         </section>
       )}
 
-      <p className="text-xs text-zinc-400">
-        Được hỗ trợ bởi hệ thống GitHub Cache & Sync (Phase 2).
-      </p>
+      <div className="editorial-card flex flex-col gap-5 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAEAEA] pb-4 dark:border-[#2A2A28]">
+          <div className="flex items-center gap-2">
+            <LikeButton contentId={item.id} />
+            <BookmarkButton contentId={item.id} />
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] text-[#787774] dark:text-[#9B9A97]">{t("repoDetail.cacheFooter")}</span>
+            <ReportButton contentId={item.id} authorId={item.authorId} />
+          </div>
+        </div>
 
-      <div className="flex items-center gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-        <LikeButton contentId={item.id} />
-        <BookmarkButton contentId={item.id} />
-        <ReportButton contentId={item.id} authorId={item.authorId} />
+        <CommentSection contentId={item.id} />
       </div>
-
-      <CommentSection contentId={item.id} />
     </article>
   );
 }
