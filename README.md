@@ -167,6 +167,8 @@ where username = '<your-devnest-username>';
 | `npm run eval:ai` | Reproducible local evaluation of AI endpoints (add `-- --live` to evaluate with `GEMINI_API_KEY`) |
 | `npm run test:e2e` | Playwright browser end-to-end tests (`e2e/local-demo.spec.ts`) |
 
+For your first browser test run, install Chromium with `npx playwright install chromium` after `npm ci`. Playwright starts its own local app and API servers and uses test data, so this check can run without a Supabase project or Gemini API key.
+
 ## Team & documentation
 
 | Member (GitHub) | Primary ownership |
