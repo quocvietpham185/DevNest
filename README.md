@@ -174,6 +174,8 @@ where username = '<your-devnest-username>';
 | **Phạm Quốc Việt** (`quocvietpham185`) | Frontend UI/UX, feed/search/onboarding/dark mode, moderation & admin dashboard, architecture & AI docs |
 | **Nguyễn Quốc Viễn** (`quocvien0123`) | Backend Express API, Supabase schema & RLS security, Phase 2 GitHub sync/webhooks, Gemini live eval & CI/E2E |
 
-**AI development support.** OpenAI Codex assisted with GitHub Actions, Playwright tests, live Gemini evaluation, and fixes to repository sharing and README rendering.
+**AI development support.**
+- **Antigravity** assisted with the minimalist editorial UI/UX redesign, motion and layout refinements, full `EN | VI` internationalization across the client and AI/GitHub endpoints, Playwright E2E updates, and refreshed documentation screenshots.
+- **OpenAI Codex** assisted with GitHub Actions, Playwright tests, live Gemini evaluation, and fixes to repository sharing and README rendering.
 
 For detailed system design, AI prompt engineering logs, and product specs, see [System Architecture](./docs/ARCHITECTURE.md), [AI Usage & Evidence](./docs/AI_USAGE.md), the [Product Requirements Document](./PRD.md), and the [Feature Roadmap](./FEATURES.md).
