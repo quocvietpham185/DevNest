@@ -7,19 +7,21 @@ const supabase = "http://127.0.0.1:4190";
 
 async function signIn(page: Page, options: { duplicate?: boolean } = {}) {
   await page.addInitScript((id) => localStorage.setItem(`devnest_onboarded_${id}`, "true"), userId);
-  await page.route(`${supabase}/auth/v1/token?**`, (route) => route.fulfill({
-    json: {
-      access_token: "fixture-access-token",
-      refresh_token: "fixture-refresh-token",
-      expires_in: 3600,
-      token_type: "bearer",
-      user: { id: userId, email: "member@example.test", user_metadata: { user_name: "member" } },
-    },
-  }));
+  await page.route(`${supabase}/auth/v1/token?**`, (route) =>
+    route.fulfill({
+      json: {
+        access_token: "fixture-access-token",
+        refresh_token: "fixture-refresh-token",
+        expires_in: 3600,
+        token_type: "bearer",
+        user: { id: userId, email: "member@example.test", user_metadata: { user_name: "member" } },
+      },
+    }),
+  );
   await page.route(`${supabase}/rest/v1/**`, (route) => {
     const request = route.request();
     const url = new URL(request.url());
-    if (url.pathname.endsWith("/profiles")) return route.fulfill({ json: { role: "user", is_banned: false } });
+    if (url.pathname.endsWith("/profiles")) return route.fulfill({ json: { username: "member", role: "user", is_banned: false } });
     if (request.method() === "DELETE") return route.fulfill({ status: 204 });
     if (request.method() === "POST" && url.pathname.endsWith("/content_items")) {
       return route.fulfill({ status: 201, json: { id: repoId } });
@@ -32,7 +34,11 @@ async function signIn(page: Page, options: { duplicate?: boolean } = {}) {
     if (url.pathname.endsWith("/content_items") && url.searchParams.has("id")) {
       return route.fulfill({
         json: {
-          id: repoId, author_id: userId, kind: "repo", title: "vitejs/vite", created_at: "2026-01-01T00:00:00Z",
+          id: repoId,
+          author_id: userId,
+          kind: "repo",
+          title: "vitejs/vite",
+          created_at: "2026-01-01T00:00:00Z",
           repos: { owner: "vitejs", name: "vite", github_url: repository },
         },
       });
@@ -41,28 +47,32 @@ async function signIn(page: Page, options: { duplicate?: boolean } = {}) {
   });
   await page.goto("/login");
   await page.getByPlaceholder("Email").fill("member@example.test");
-  await page.getByPlaceholder("Mật khẩu").fill("fixture-password");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-  await expect(page.getByRole("button", { name: "+ Đăng", exact: true })).toBeVisible();
+  await page.getByPlaceholder("Password").fill("fixture-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("button", { name: "New", exact: true })).toBeVisible();
 }
 
 test("a signed-in user can share from the publish menu without a GitHub lookup", async ({ page }) => {
   await signIn(page);
-  const publishMenu = page.getByRole("button", { name: "+ Đăng", exact: true });
+  const publishMenu = page.getByRole("button", { name: "New", exact: true });
   await publishMenu.press("Enter");
-  const shareLink = page.getByRole("link", { name: "Chia sẻ repo", exact: true });
+  const shareLink = page.getByRole("link", { name: "Share Repo", exact: true });
   await shareLink.focus();
   await shareLink.press("Enter");
-  await expect(page.getByRole("heading", { name: "Chia sẻ repo" })).toBeVisible();
-  const share = page.getByRole("button", { name: "Chia sẻ repo", exact: true });
+  await expect(page.getByRole("heading", { name: "Share a Repository" })).toBeVisible();
+  const share = page.getByRole("button", { name: "Share repository", exact: true });
   await expect(share).toBeEnabled();
-  await page.getByRole("textbox", { name: "Link repo GitHub" }).fill("github.com/vitejs/vite.git/tree/main?from=demo");
-  await page.getByRole("textbox", { name: "Ghi chú" }).fill("Một công cụ build frontend.");
-  const writeRequest = page.waitForRequest((request) =>
-    request.method() === "POST" && request.url() === `${supabase}/rest/v1/repos`,
+  await page.getByRole("textbox", { name: "GitHub repository URL" }).fill("github.com/vitejs/vite.git/tree/main?from=demo");
+  await page.getByRole("textbox", { name: "Note" }).fill("A fast frontend build tool.");
+  const writeRequest = page.waitForRequest(
+    (request) => request.method() === "POST" && request.url() === `${supabase}/rest/v1/repos`,
   );
   await share.click();
-  expect((await writeRequest).postDataJSON()).toMatchObject({ github_url: repository, owner: "vitejs", name: "vite" });
+  expect((await writeRequest).postDataJSON()).toMatchObject({
+    github_url: repository,
+    owner: "vitejs",
+    name: "vite",
+  });
   await expect(page.getByRole("heading", { name: "vitejs/vite" })).toBeVisible();
 });
 
@@ -70,12 +80,12 @@ test("a failed lookup leaves the form usable and a duplicate gets a clear messag
   await signIn(page, { duplicate: true });
   await page.route("**/api/repos/lookup", (route) => route.fulfill({ status: 503, json: { error: "Unavailable" } }));
   await page.goto("/repos");
-  await page.getByRole("link", { name: /^(?:\+\s*)?Chia sẻ repo$/i }).click();
-  await page.getByRole("textbox", { name: "Link repo GitHub" }).fill("vitejs/vite");
-  await page.getByRole("button", { name: "Lấy thông tin từ GitHub" }).click();
-  await expect(page.getByRole("status")).toContainText("Bạn vẫn có thể chia sẻ");
-  await page.getByRole("textbox", { name: "Ghi chú" }).fill("Ghi chú để giữ lại khi thao tác thất bại.");
-  await page.getByRole("button", { name: "Chia sẻ repo", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveText("Repo này đã được chia sẻ trên DevNest.");
-  await expect(page.getByRole("textbox", { name: "Ghi chú" })).toHaveValue("Ghi chú để giữ lại khi thao tác thất bại.");
+  await page.getByRole("link", { name: /^(?:\+\s*)?Share Repo$/i }).click();
+  await page.getByRole("textbox", { name: "GitHub repository URL" }).fill("vitejs/vite");
+  await page.getByRole("button", { name: "Fetch from GitHub" }).click();
+  await expect(page.getByRole("status")).toContainText("You can still share");
+  await page.getByRole("textbox", { name: "Note" }).fill("Note preserved when submission fails.");
+  await page.getByRole("button", { name: "Share repository", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("This repository has already been shared on DevNest.");
+  await expect(page.getByRole("textbox", { name: "Note" })).toHaveValue("Note preserved when submission fails.");
 });

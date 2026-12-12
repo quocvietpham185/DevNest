@@ -5,8 +5,8 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
   console.warn(
-    "VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY chưa được cấu hình — copy client/.env.example " +
-      "thành client/.env.local và điền key từ Supabase. Đăng nhập/dữ liệu sẽ không hoạt động cho đến lúc đó.",
+    "VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are not configured — copy client/.env.example " +
+      "to client/.env.local and fill in your Supabase keys. Sign-in and live data will not work until configured.",
   );
 }
 

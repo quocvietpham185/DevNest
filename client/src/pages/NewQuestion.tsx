@@ -1,10 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { createQuestion } from "../lib/content";
 import { useSession } from "../hooks/useSession";
 import { ErrorState } from "../components/EmptyState";
 
+const inputClass =
+  "rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] px-3.5 py-2.5 text-sm text-[#111111] outline-none transition-colors focus:border-[#111111] dark:border-[#2A2A28] dark:bg-[#111110] dark:text-[#F5F4F0] dark:focus:border-[#9B9A97]";
+
 export function NewQuestion() {
+  const { t } = useTranslation();
   const { session } = useSession();
   const navigate = useNavigate();
   const [title, setTitle] = useState("");
@@ -23,52 +28,59 @@ export function NewQuestion() {
         authorId: session.user.id,
         title,
         bodyMarkdown: body,
-        tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+        tags: tags.split(",").map((tag) => tag.trim()).filter(Boolean),
       });
       navigate(`/questions/${id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không đăng được câu hỏi");
+      setError(err instanceof Error ? err.message : t("newQuestion.createError"));
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (!session) return <ErrorState message="Bạn cần đăng nhập để đặt câu hỏi." />;
+  if (!session) return <ErrorState message={t("newQuestion.signInRequired")} />;
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold text-zinc-950 dark:text-zinc-50">Đặt câu hỏi</h1>
+    <form onSubmit={handleSubmit} className="editorial-card flex flex-col gap-4 p-6 sm:p-8">
+      <div>
+        <span className="inline-flex rounded-full bg-[#FBF3DB] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#956400] dark:bg-[#2B2413] dark:text-[#E5C267]">
+          {t("newQuestion.badge")}
+        </span>
+        <h1 className="font-editorial mt-2.5 text-2xl font-medium text-[#111111] dark:text-[#F5F4F0] sm:text-3xl">
+          {t("newQuestion.heading")}
+        </h1>
+        <p className="mt-1.5 text-sm text-[#787774] dark:text-[#9B9A97]">{t("newQuestion.subtitle")}</p>
+      </div>
+
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Câu hỏi của bạn là gì? (viết ngắn gọn, cụ thể)"
+        placeholder={t("newQuestion.titlePlaceholder")}
         required
-        className="rounded-xl border border-zinc-300 px-4 py-2.5 text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
+        className={inputClass}
       />
       <textarea
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        placeholder="Mô tả chi tiết vấn đề, những gì bạn đã thử (hỗ trợ Markdown)"
+        placeholder={t("newQuestion.bodyPlaceholder")}
         rows={10}
         required
-        className="rounded-2xl border border-zinc-300 p-4 font-mono text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
+        className={`${inputClass} font-mono text-xs leading-relaxed`}
       />
       <input
         value={tags}
         onChange={(e) => setTags(e.target.value)}
-        placeholder="Tag, phân cách bằng dấu phẩy"
-        className="rounded-full border border-zinc-300 px-4 py-2 text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
+        placeholder={t("newQuestion.tagsPlaceholder")}
+        className={inputClass}
       />
 
       {error && <ErrorState message={error} />}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="self-end rounded-full bg-accent-500 px-5 py-2 text-sm font-medium text-white hover:bg-accent-600 disabled:opacity-50"
-      >
-        {submitting ? "Đang đăng..." : "Đăng câu hỏi"}
-      </button>
+      <div className="flex justify-end border-t border-[#EAEAEA] pt-4 dark:border-[#2A2A28]">
+        <button type="submit" disabled={submitting} className="btn-primary px-5 py-2 text-xs disabled:opacity-50">
+          {submitting ? t("newQuestion.submitting") : t("newQuestion.submit")}
+        </button>
+      </div>
     </form>
   );
 }

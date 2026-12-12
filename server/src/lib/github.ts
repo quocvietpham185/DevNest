@@ -184,9 +184,10 @@ export async function fetchUserPinnedRepos(username: string): Promise<PinnedRepo
 /**
  * Phase 2: Fetch user public activity stream.
  */
-export async function fetchUserActivity(username: string): Promise<GitHubActivityEvent[]> {
+export async function fetchUserActivity(username: string, lang: "en" | "vi" = "en"): Promise<GitHubActivityEvent[]> {
   const cleanUser = username.trim().replace(/^@/, "");
-  const cacheKey = `user:${cleanUser}:activity`;
+  const isVi = lang === "vi";
+  const cacheKey = `user:${cleanUser}:activity:${isVi ? "vi" : "en"}`;
 
   return githubQueue.execute(cacheKey, async () => {
     const { data: events } = await octokit.rest.activity.listPublicEventsForUser({
@@ -198,16 +199,20 @@ export async function fetchUserActivity(username: string): Promise<GitHubActivit
       let summary = event.type ?? "Activity";
       if (event.type === "PushEvent") {
         const commits = (event.payload as { commits?: unknown[] })?.commits?.length ?? 1;
-        summary = `Đã đẩy ${commits} commit vào ${event.repo.name}`;
+        summary = isVi
+          ? `Đã đẩy ${commits} commit vào ${event.repo.name}`
+          : `Pushed ${commits} commit${commits === 1 ? "" : "s"} to ${event.repo.name}`;
       } else if (event.type === "WatchEvent") {
-        summary = `Đã gắn sao (star) ${event.repo.name}`;
+        summary = isVi ? `Đã gắn sao (star) ${event.repo.name}` : `Starred ${event.repo.name}`;
       } else if (event.type === "CreateEvent") {
         const refType = (event.payload as { ref_type?: string })?.ref_type ?? "repo";
-        summary = `Đã tạo ${refType} tại ${event.repo.name}`;
+        summary = isVi ? `Đã tạo ${refType} tại ${event.repo.name}` : `Created ${refType} in ${event.repo.name}`;
       } else if (event.type === "ForkEvent") {
-        summary = `Đã fork repository ${event.repo.name}`;
+        summary = isVi ? `Đã fork repository ${event.repo.name}` : `Forked ${event.repo.name}`;
       } else if (event.type === "IssuesEvent") {
-        summary = `Tương tác với issue trên ${event.repo.name}`;
+        summary = isVi
+          ? `Tương tác với issue trên ${event.repo.name}`
+          : `Interacted with an issue in ${event.repo.name}`;
       }
 
       return {

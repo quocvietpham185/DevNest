@@ -51,7 +51,7 @@ async function callGemini(prompt: string): Promise<string | null> {
   }
 }
 
-function extractiveSummary(text: string, title?: string): { summary: string; highlights: string[] } {
+function extractiveSummary(text: string, title?: string, isEn = false): { summary: string; highlights: string[] } {
   const lines: string[] = [];
   let fence = "";
   for (const raw of text.split(/\r?\n/)) {
@@ -64,15 +64,23 @@ function extractiveSummary(text: string, title?: string): { summary: string; hig
     }
     if (fence || /^(?:<|!\[|\[!\[|\||#{1,6}\s|https?:\/\/)/.test(line)) continue;
 
-    const content = line.replace(/^[-*+]\s+/, "")
+    const content = line
+      .replace(/^[-*+]\s+/, "")
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-      .replace(/[*_`>]/g, "").trim();
+      .replace(/[*_`>]/g, "")
+      .trim();
     if (content.length > 25) lines.push(content);
   }
 
-  const summary =
-    lines.slice(0, 2).join(" ") ||
-    (title ? `README của ${title} chưa đủ nội dung để tóm tắt.` : "Không đủ nội dung để tóm tắt.");
+  const fallbackEmpty = isEn
+    ? title
+      ? `The README of ${title} does not have enough content to summarize.`
+      : "Not enough content to summarize."
+    : title
+      ? `README của ${title} chưa đủ nội dung để tóm tắt.`
+      : "Không đủ nội dung để tóm tắt.";
+
+  const summary = lines.slice(0, 2).join(" ") || fallbackEmpty;
   const highlights = lines.slice(2, 5).map((l) => (l.length > 120 ? `${l.slice(0, 117)}...` : l));
 
   return { summary, highlights };
@@ -91,17 +99,20 @@ function extractFallbackTags(title: string, body: string): string[] {
 }
 
 aiRouter.post("/summarize", async (req, res) => {
-  const { content, title } = req.body ?? {};
+  const { content, title, lang } = req.body ?? {};
+  const isEn = lang === "en";
   if (typeof content !== "string" || !content.trim() || (title !== undefined && typeof title !== "string")) {
-    res.status(400).json({ error: "Thiếu nội dung để tóm tắt" });
+    res.status(400).json({ error: isEn ? "Missing content to summarize" : "Thiếu nội dung để tóm tắt" });
     return;
   }
 
   const trimmed = content.slice(0, 8000);
   const shortTitle = title?.slice(0, 200);
-  const aiText = await callGemini(
-    `Tóm tắt README/dự án bằng tiếng Việt trong tối đa 3 câu. Sau phần tóm tắt, viết tối đa 3 dòng điểm nổi bật, mỗi dòng bắt đầu bằng "- ". Chỉ trả bản tóm tắt và các dòng điểm nổi bật, dựa trên dữ liệu sau:\n\n${JSON.stringify({ title: shortTitle, content: trimmed })}`
-  );
+  const prompt = isEn
+    ? `Summarize this README/project in English in at most 3 sentences. After the summary, write up to 3 highlight bullet lines, each starting with "- ". Return only the summary and bullet highlights based on the following data:\n\n${JSON.stringify({ title: shortTitle, content: trimmed })}`
+    : `Tóm tắt README/dự án bằng tiếng Việt trong tối đa 3 câu. Sau phần tóm tắt, viết tối đa 3 dòng điểm nổi bật, mỗi dòng bắt đầu bằng "- ". Chỉ trả bản tóm tắt và các dòng điểm nổi bật, dựa trên dữ liệu sau:\n\n${JSON.stringify({ title: shortTitle, content: trimmed })}`;
+
+  const aiText = await callGemini(prompt);
 
   if (aiText) {
     const lines = aiText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
@@ -111,24 +122,33 @@ aiRouter.post("/summarize", async (req, res) => {
     return;
   }
 
-  const fallback = extractiveSummary(trimmed, shortTitle);
+  const fallback = extractiveSummary(trimmed, shortTitle, isEn);
   res.json({ ...fallback, source: "extractive-fallback" });
 });
 
 aiRouter.post("/suggest-tags", async (req, res) => {
-  const { title = "", body = "" } = req.body ?? {};
+  const { title = "", body = "", lang } = req.body ?? {};
+  const isEn = lang === "en";
   if (typeof title !== "string" || typeof body !== "string" || (!title.trim() && !body.trim())) {
-    res.status(400).json({ error: "Cần tiêu đề hoặc nội dung để gợi ý tag" });
+    res.status(400).json({
+      error: isEn ? "A title or content is required to suggest tags" : "Cần tiêu đề hoặc nội dung để gợi ý tag",
+    });
     return;
   }
 
   const input = { title: title.slice(0, 200), body: body.slice(0, 2000) };
   const aiText = await callGemini(
-    `Gợi ý 3 đến 5 tag kỹ thuật cho bài viết. Chỉ trả danh sách tag chữ thường, không dấu, phân cách bằng dấu phẩy. Ví dụ: react, typescript, nodejs.\n\n${JSON.stringify(input)}`
+    `Suggest 3 to 5 technical tags for this developer article. Return only lowercase ASCII hyphenated tags separated by commas, e.g.: react, typescript, nodejs.\n\n${JSON.stringify(input)}`,
   );
   if (aiText) {
-    const tags = [...new Set(aiText.split(/[,\n]+/).map((tag) => tag.trim().toLowerCase())
-      .filter((tag) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tag)))].slice(0, 5);
+    const tags = [
+      ...new Set(
+        aiText
+          .split(/[,\n]+/)
+          .map((tag) => tag.trim().toLowerCase())
+          .filter((tag) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tag)),
+      ),
+    ].slice(0, 5);
     if (tags.length >= 3) {
       res.json({ tags, source: "gemini" });
       return;
@@ -139,21 +159,28 @@ aiRouter.post("/suggest-tags", async (req, res) => {
 });
 
 aiRouter.post("/assist-doc", async (req, res) => {
-  const { title = "", body = "" } = req.body ?? {};
+  const { title = "", body = "", lang } = req.body ?? {};
+  const isEn = lang === "en";
   if (typeof title !== "string" || typeof body !== "string" || !title.trim()) {
-    res.status(400).json({ error: "Cần tiêu đề để AI hỗ trợ viết dàn ý" });
+    res.status(400).json({
+      error: isEn ? "A title is required to generate an outline" : "Cần tiêu đề để AI hỗ trợ viết dàn ý",
+    });
     return;
   }
 
   const shortTitle = title.slice(0, 200);
-  const aiText = await callGemini(
-    `Tạo dàn ý bài viết kỹ thuật bằng Markdown tiếng Việt. Viết bốn mục cấp hai: Giới thiệu, Kiến trúc / Cách làm, Ví dụ minh họa và Kết luận. Mỗi mục có tối đa 3 ý ngắn. Trả trực tiếp nội dung Markdown để chèn vào trình soạn thảo, không bọc trong khối mã.\n\n${JSON.stringify({ title: shortTitle, body: body.slice(0, 1000) })}`
-  );
+  const prompt = isEn
+    ? `Create a technical article outline in English Markdown. Write four level-2 sections: Introduction, Architecture & Implementation, Code Example, and Conclusion. Include at most 3 concise bullet points per section. Return raw Markdown ready to insert into an editor, without wrapping it in a markdown code fence.\n\n${JSON.stringify({ title: shortTitle, body: body.slice(0, 1000) })}`
+    : `Tạo dàn ý bài viết kỹ thuật bằng Markdown tiếng Việt. Viết bốn mục cấp hai: Giới thiệu, Kiến trúc / Cách làm, Ví dụ minh họa và Kết luận. Mỗi mục có tối đa 3 ý ngắn. Trả trực tiếp nội dung Markdown để chèn vào trình soạn thảo, không bọc trong khối mã.\n\n${JSON.stringify({ title: shortTitle, body: body.slice(0, 1000) })}`;
+
+  const aiText = await callGemini(prompt);
   if (aiText) {
     res.json({ markdown: aiText, source: "gemini" });
     return;
   }
 
-  const template = `## Giới thiệu\n\nTổng quan về **${shortTitle}** và vấn đề cần giải quyết.\n\n## Kiến trúc & Cách triển khai\n\n- Thành phần chính:\n- Luồng xử lý dữ liệu:\n\n## Ví dụ minh họa\n\n\`\`\`ts\n// Thêm đoạn mã minh họa tại đây\n\`\`\`\n\n## Kết luận\n\nTóm tắt kết quả đạt được và hướng phát triển tiếp theo.`;
+  const template = isEn
+    ? `## Introduction\n\nOverview of **${shortTitle}** and the core problem being solved.\n\n## Architecture & Implementation\n\n- Core components:\n- Data & execution flow:\n\n## Code Example\n\n\`\`\`ts\n// Add an illustrative snippet here\n\`\`\`\n\n## Conclusion\n\nKey takeaways and next steps.`
+    : `## Giới thiệu\n\nTổng quan về **${shortTitle}** và vấn đề cần giải quyết.\n\n## Kiến trúc & Cách triển khai\n\n- Thành phần chính:\n- Luồng xử lý dữ liệu:\n\n## Ví dụ minh họa\n\n\`\`\`ts\n// Thêm đoạn mã minh họa tại đây\n\`\`\`\n\n## Kết luận\n\nTóm tắt kết quả đạt được và hướng phát triển tiếp theo.`;
   res.json({ markdown: template, source: "template-fallback" });
 });

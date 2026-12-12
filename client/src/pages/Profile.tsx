@@ -66,7 +66,7 @@ function ProfilePage({ username }: { username?: string }) {
         if (!active) return;
         setProfile(p);
         if (p) {
-          setPageMetadata(`@${p.username}`, p.bio ?? `Profile của @${p.username} trên DevNest`);
+          setPageMetadata(`@${p.username}`, p.bio ?? t("profile.seoBio", { username: p.username }));
           void fetchAcceptedAnswerCount(p.id)
             .then((count) => { if (active) setAcceptedAnswers(count); })
             .catch(() => { /* Keep the profile usable if Q&A stats are unavailable. */ });
@@ -92,10 +92,10 @@ function ProfilePage({ username }: { username?: string }) {
           }
         }
       })
-      .catch((err) => { if (active) setError(err instanceof Error ? err.message : "Không tải được profile"); })
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : t("profile.loadError")); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [username]);
+  }, [username, locale, t]);
 
   const isOwnProfile = session?.user.id === profile?.id;
   const qaBadge = acceptedAnswers === null ? undefined : QA_BADGES.find(({ minimum }) => acceptedAnswers >= minimum);

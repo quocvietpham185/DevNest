@@ -1,3 +1,5 @@
+import i18n from "../i18n";
+
 export interface PageMetaOptions {
   title: string;
   description?: string;
@@ -24,7 +26,7 @@ export function setPageMetadata(titleOrOptions: string | PageMetaOptions, maybeD
   const fullTitle = `${options.title} | DevNest`;
   document.title = fullTitle;
 
-  const desc = options.description || "DevNest — Cộng đồng dành cho developer Việt Nam & quốc tế";
+  const desc = options.description || i18n.t("errors.defaultMetaDesc");
   setMetaTag('meta[name="description"]', "name", "description", desc);
 
   // OpenGraph tags

@@ -1,4 +1,5 @@
 import { supabase } from "./supabaseClient";
+import i18n from "../i18n";
 
 export type ContentKind = "post" | "project" | "repo" | "question";
 
@@ -229,7 +230,7 @@ export async function getOrCreateTag(name: string): Promise<string> {
     const raced = await findTagId(name);
     if (raced) return raced;
   }
-  throw new Error(`Không tạo được tag "${name}"`);
+  throw new Error(i18n.t("errors.tagCreateFailed", { name }));
 }
 
 /** Runs the type-specific inserts; removes the parent row if they fail. */

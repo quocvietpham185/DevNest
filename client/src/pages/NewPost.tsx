@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { createPost } from "../lib/content";
@@ -8,8 +9,10 @@ import { useSession } from "../hooks/useSession";
 import { ErrorState } from "../components/EmptyState";
 import { ImageUploadButton } from "../components/ImageUploadButton";
 import { CodeBlock } from "../components/CodeBlock";
+import { IconSpark } from "../components/Icons";
 
 export function NewPost() {
+  const { t } = useTranslation();
   const { session } = useSession();
   const navigate = useNavigate();
   const [title, setTitle] = useState("");
@@ -30,12 +33,12 @@ export function NewPost() {
         authorId: session.user.id,
         title,
         bodyMarkdown: body,
-        tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+        tags: tags.split(",").map((tag) => tag.trim()).filter(Boolean),
         published: publish,
       });
       navigate(`/blog/${id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không đăng được bài viết");
+      setError(err instanceof Error ? err.message : t("newPost.createError"));
     } finally {
       setSubmitting(false);
     }
@@ -48,7 +51,7 @@ export function NewPost() {
   async function handleSuggestTags() {
     setAiNotice(null);
     if (!title.trim() && !body.trim()) {
-      setError("Nhập tiêu đề hoặc nội dung trước khi dùng AI gợi ý tag.");
+      setError(t("newPost.tagsSuggestNeedInput"));
       return;
     }
     setAiLoading(true);
@@ -56,9 +59,9 @@ export function NewPost() {
     try {
       const res = await suggestTagsWithAi(title, body);
       setTags(res.tags.join(", "));
-      setAiNotice(res.source === "gemini" ? "Tag do Gemini gợi ý." : "Tag được gợi ý theo từ khóa.");
+      setAiNotice(res.source === "gemini" ? t("newPost.tagsSuggestedGemini") : t("newPost.tagsSuggestedKeywords"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "AI gợi ý tag thất bại");
+      setError(err instanceof Error ? err.message : t("newPost.tagsSuggestError"));
     } finally {
       setAiLoading(false);
     }
@@ -67,7 +70,7 @@ export function NewPost() {
   async function handleAssistDoc() {
     setAiNotice(null);
     if (!title.trim()) {
-      setError("Nhập tiêu đề bài viết trước khi dùng AI tạo dàn ý.");
+      setError(t("newPost.outlineNeedTitle"));
       return;
     }
     setAiLoading(true);
@@ -75,59 +78,63 @@ export function NewPost() {
     try {
       const res = await assistDocWithAi(title, body);
       setBody((prev) => (prev.trim() ? `${prev}\n\n${res.markdown}` : res.markdown));
-      setAiNotice(res.source === "gemini" ? "Dàn ý do Gemini tạo." : "Đã chèn dàn ý từ mẫu có sẵn.");
+      setAiNotice(
+        res.source === "gemini" ? t("newPost.outlineGeneratedGemini") : t("newPost.outlineGeneratedTemplate"),
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "AI tạo dàn ý thất bại");
+      setError(err instanceof Error ? err.message : t("newPost.outlineError"));
     } finally {
       setAiLoading(false);
     }
   }
 
-  if (!session) return <ErrorState message="Bạn cần đăng nhập để viết bài." />;
+  if (!session) return <ErrorState message={t("newPost.signInRequired")} />;
 
   return (
-    <form className="flex flex-col gap-4">
-      <input
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="Tiêu đề bài viết"
-        className="rounded-xl border-none bg-transparent px-0 text-2xl font-semibold text-zinc-950 outline-none placeholder:text-zinc-400 dark:text-zinc-50"
-      />
-      <div className="flex items-center gap-2">
+    <form className="editorial-card flex flex-col gap-5 p-6 sm:p-8">
+      <div>
+        <span className="inline-flex rounded-full bg-[#EDF3EC] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#346538] dark:bg-[#1E2B1F] dark:text-[#A3CFA7]">
+          {t("newPost.headingBadge")}
+        </span>
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder={t("newPost.titlePlaceholder")}
+          className="font-editorial mt-3 w-full border-none bg-transparent px-0 text-2xl font-medium text-[#111111] outline-none placeholder:text-[#9B9A97] dark:text-[#F5F4F0] sm:text-3xl"
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
         <input
           value={tags}
           onChange={(e) => setTags(e.target.value)}
-          placeholder="Tag, phân cách bằng dấu phẩy (tối đa 5)"
-          className="flex-1 rounded-full border border-zinc-300 px-4 py-1.5 text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
+          placeholder={t("newPost.tagsPlaceholder")}
+          className="min-w-52 flex-1 rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] px-3.5 py-2 text-xs text-[#111111] outline-none transition-colors focus:border-[#111111] dark:border-[#2A2A28] dark:bg-[#111110] dark:text-[#F5F4F0] dark:focus:border-[#9B9A97]"
         />
         <button
           type="button"
           onClick={handleSuggestTags}
           disabled={aiLoading || submitting}
-          className="rounded-full border border-accent-300 bg-accent-50 px-3.5 py-1.5 text-xs font-medium text-accent-700 hover:bg-accent-100 disabled:opacity-50 dark:border-accent-700/50 dark:bg-accent-950/50 dark:text-accent-300"
+          className="btn-secondary px-3 py-2 text-xs disabled:opacity-50"
         >
-          {aiLoading ? "Đang xử lý..." : "✨ AI gợi ý tag"}
+          <IconSpark className="h-3.5 w-3.5 text-[#346538] dark:text-[#A3CFA7]" />
+          <span>{aiLoading ? t("newPost.aiProcessing") : t("newPost.aiSuggestTags")}</span>
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2 pt-1 dark:border-zinc-800">
-        <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          Soạn thảo Markdown song song với xem trước
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAEAEA] pb-2.5 dark:border-[#2A2A28]">
+        <span className="text-xs font-medium text-[#787774] dark:text-[#9B9A97]">{t("newPost.editorHint")}</span>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleAssistDoc}
             disabled={aiLoading || submitting}
-            className="inline-flex items-center gap-1 rounded-lg border border-accent-200 bg-accent-50 px-2.5 py-1 text-xs font-medium text-accent-700 hover:bg-accent-100 disabled:opacity-50 dark:border-accent-800 dark:bg-accent-950/40 dark:text-accent-300"
+            className="btn-secondary px-2.5 py-1 text-xs disabled:opacity-50"
           >
-            ✨ AI tạo dàn ý
+            <IconSpark className="h-3.5 w-3.5 text-[#346538] dark:text-[#A3CFA7]" />
+            <span>{t("newPost.aiOutline")}</span>
           </button>
-          <ImageUploadButton
-            userId={session.user.id}
-            onInserted={handleInsertImage}
-            disabled={submitting}
-          />
+          <ImageUploadButton userId={session.user.id} onInserted={handleInsertImage} disabled={submitting} />
         </div>
       </div>
 
@@ -135,11 +142,11 @@ export function NewPost() {
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Viết nội dung bằng Markdown (hoặc dán/tải ảnh lên)..."
+          placeholder={t("newPost.bodyPlaceholder")}
           rows={16}
-          className="rounded-2xl border border-zinc-300 p-4 font-mono text-sm outline-none focus:border-accent-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50"
+          className="rounded-[8px] border border-[#EAEAEA] bg-[#F7F6F3] p-4 font-mono text-xs leading-relaxed text-[#111111] outline-none transition-colors focus:border-[#111111] dark:border-[#2A2A28] dark:bg-[#111110] dark:text-[#F5F4F0] dark:focus:border-[#9B9A97]"
         />
-        <div className="markdown-body rounded-2xl border border-zinc-200 p-4 text-sm dark:border-zinc-800 dark:text-zinc-200">
+        <div className="markdown-body rounded-[8px] border border-[#EAEAEA] bg-white p-4 text-sm dark:border-[#2A2A28] dark:bg-[#141413] dark:text-[#E3E2DE]">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
@@ -147,28 +154,34 @@ export function NewPost() {
               pre: ({ children }) => <>{children}</>,
             }}
           >
-            {body || "*Xem trước sẽ hiện ở đây*"}
+            {body || t("newPost.previewPlaceholder")}
           </ReactMarkdown>
         </div>
       </div>
 
-      {aiNotice && <p role="status" className="text-xs text-zinc-600 dark:text-zinc-400">{aiNotice}</p>}
+      {aiNotice && (
+        <p role="status" className="text-xs font-medium text-[#346538] dark:text-[#A3CFA7]">
+          {aiNotice}
+        </p>
+      )}
       {error && <ErrorState message={error} />}
 
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2.5 border-t border-[#EAEAEA] pt-4 dark:border-[#2A2A28]">
         <button
+          type="button"
           onClick={(e) => handleSubmit(e, false)}
           disabled={submitting || !title.trim()}
-          className="rounded-full border border-zinc-300 px-4 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900"
+          className="btn-secondary px-4 py-2 text-xs disabled:opacity-50"
         >
-          Lưu nháp
+          {t("newPost.saveDraft")}
         </button>
         <button
+          type="button"
           onClick={(e) => handleSubmit(e, true)}
           disabled={submitting || !title.trim() || !body.trim()}
-          className="rounded-full bg-accent-500 px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-600 disabled:opacity-50"
+          className="btn-primary px-4 py-2 text-xs disabled:opacity-50"
         >
-          {submitting ? "Đang đăng..." : "Xuất bản"}
+          {submitting ? t("newPost.publishing") : t("newPost.publish")}
         </button>
       </div>
     </form>

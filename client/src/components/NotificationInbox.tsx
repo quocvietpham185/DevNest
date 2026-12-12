@@ -140,14 +140,14 @@ export function NotificationInbox({ userId }: { userId: string }) {
         aria-expanded={open}
         aria-controls={open ? "notification-inbox" : undefined}
         aria-label={unread ? t("notifications.unreadAria", { count: unread }) : t("notifications.title")}
+        title={t("notifications.title")}
         onClick={() => {
           if (!open) setLoading(true);
           setOpenedAt(open ? null : location);
         }}
-        className="btn-secondary h-7 px-2.5 text-xs"
+        className="btn-secondary relative h-7 px-2 text-xs"
       >
-        <IconBell className="h-3.5 w-3.5 text-[#787774]" />
-        <span className="hidden sm:inline">{t("notifications.title")}</span>
+        <IconBell className="h-3.5 w-3.5 text-[#787774] dark:text-[#9B9A97]" />
         {unread > 0 && (
           <span
             aria-hidden="true"

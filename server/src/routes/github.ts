@@ -44,7 +44,8 @@ githubRouter.get("/profile/:username", async (req, res) => {
  * Synchronizes GitHub profile data into public.profiles for a given user.
  */
 githubRouter.post("/sync-profile", requireUser, async (req: AuthedRequest, res) => {
-  const { userId, githubUsername } = req.body ?? {};
+  const { userId, githubUsername, lang } = req.body ?? {};
+  const activityLang: "en" | "vi" = lang === "vi" ? "vi" : "en";
 
   if (!userId || !githubUsername) {
     return res.status(400).json({ error: "userId and githubUsername are required" });
@@ -56,7 +57,7 @@ githubRouter.post("/sync-profile", requireUser, async (req: AuthedRequest, res) 
   try {
     const ghUser = await fetchUserProfile(githubUsername);
     const pinned = await fetchUserPinnedRepos(githubUsername);
-    const activity = await fetchUserActivity(githubUsername);
+    const activity = await fetchUserActivity(githubUsername, activityLang);
 
     const updatePayload = {
       company: ghUser.company,
@@ -109,8 +110,9 @@ githubRouter.post("/sync-profile", requireUser, async (req: AuthedRequest, res) 
  */
 githubRouter.get("/activity/:username", async (req, res) => {
   const { username } = req.params;
+  const activityLang: "en" | "vi" = req.query.lang === "vi" ? "vi" : "en";
   try {
-    const activity = await fetchUserActivity(username);
+    const activity = await fetchUserActivity(username, activityLang);
     res.json(activity);
   } catch (error) {
     res.status(500).json({
